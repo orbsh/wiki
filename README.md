@@ -8,6 +8,7 @@
 |:--|:--|:--|
 | [图谱化记忆](graph-memory.md) | [Graph Memory](graph-memory-en.md) | **设计文档**：计算时机光谱、属性图定位、原子三元组、双层模型、聚簇策略、权重系统、编码场景 |
 | [无状态 Agent 架构](stateless-agent-architecture.md) | [Stateless Agent Architecture](stateless-agent-architecture-en.md) | **架构总纲**：turn 即执行单位、组件四分（Prism/Gravity/Krystallizer/Effector）、Surface 设计（注入与触发）、压缩并行旁路、skill 涌现闭环、传输裁决 |
+| [投影中心的 Agent 运行时](projection-centric-agent-runtime.md) | [The Projection-Centric Agent Runtime](projection-centric-agent-runtime-en.md) | **架构对照**：控制流以数据形态到达执行器、压缩裁决在读取侧、同前缀双请求、表式扩展 vs 回调式扩展、插件框架拼出该形态的代价 |
 | [Krystallizer](krystallizer.md) | [Krystallizer](krystallizer-en.md) | **实现设计**：会话控制原语（branch/tail/summarize）、full/assist 双模式、提取机制三方案、事实序列化、存储实现、skillforge 实现现状 |
 | [无状态 Agent 架构](stateless-agent-architecture.md) | [Stateless Agent Architecture](stateless-agent-architecture-en.md) | **架构设计**：turn 即执行单位、组件四分（Prism/Gravity/Krystallizer/Effector）、skill 涌现闭环、HTTP+SSE 传输裁决、与传统架构对照 |
 | [记忆选型](agent-memory.md) | [Memory Architecture](agent-memory-en.md) | **选型综述**：Surface/Engine 两层、计算时机光谱、注入方式、外部开源方案对比、合成闭环缺口 |

@@ -2,7 +2,7 @@
 
 > **Languages:** [English](stateless-agent-architecture-en.md) (primary) · [中文](stateless-agent-architecture.md)
 
-*An architecture distinct from conventional Agent frameworks: stateless, cloud-native, serverless. For memory design (checkpoint, retrieval, extraction) see [Memory Architecture](agent-memory-en.md); for the memory system implementation see [Krystallizer](krystallizer-en.md); for the Aura engine itself see [Aura Architecture](aura-architecture-en.md).*
+*An architecture distinct from conventional Agent frameworks: stateless, cloud-native, serverless. For memory design (checkpoint, retrieval, extraction) see [Memory Architecture](agent-memory-en.md); for the memory system implementation see [Krystallizer](krystallizer-en.md); for the Aura engine itself see [Aura Architecture](aura-architecture-en.md). For where the control flow lives, and what a loop-centric plugin framework would trade for this shape, see [The Projection-Centric Agent Runtime](projection-centric-agent-runtime-en.md).*
 
 ## Core Proposition: The turn Is the Only Unit of Execution
 
