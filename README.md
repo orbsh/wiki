@@ -89,6 +89,7 @@
 | [现代语言设计](modern-language-design.md) | [Modern Language Design](modern-language-design-en.md) | 语言设计趋势与分析 |
 | [适合 LLM 编写的编程语言](llm-language-selection.md) | [Language Selection for LLM-Generated Code](llm-language-selection-en.md) | 生成者侧判据：验证成本、逃生通道与治理、按语言的评级 |
 | [编程语言选型](language-selection.md) | [Programming Language Selection](language-selection-en.md) | 人类侧：认知负荷、四象限领地、生态与工具链、被淘汰语言 |
+| [Rust 工程约定](rust-engineering-conventions.md) | | 语言层错误与克隆立场、测试即 API 文档、限制型 lint 门禁、git 依赖与跨仓迁移、共享 build-dir、过程宏 quote! 陷阱、PyO3 绑定、引擎选型测量 |
 | [原型/快速开发迷思](prototype-myth.md) | [The Prototype / Rapid-Development Myth](prototype-myth-en.md) | 「先用 Python 验证再重写」的前提为何不成立：类型是契约，AI 改变类型成本 |
 | [ECS 实体组件系统](entity-component-system.md) | [Entity-Component-System (ECS)](entity-component-system-en.md) | ECS 三层模型、数据驱动收益、网/树拓扑定位、Bevy 0.19 实践 |
 | [开放世界 ARPG：《星尘》架构与玩法](open-world-arpg-design.md) | | 《星尘》项目：四条开放轴与群岛拓扑、岛作为玩法原子与浅水/桥/填海、星尘经济与贸易、连通分量与合服、链只做资产登记、近程射击候选玩法、OKM 数据层 |
