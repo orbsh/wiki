@@ -44,6 +44,28 @@ AI can extract 80% of the insight from public data, but "understanding a specifi
 
 The barrier to entry falls (one person doing the work of five), but the barrier to survival is unchanged (you still have to find a problem others cannot solve). AI is an equal-opportunity amplifier, not an unequal moat.
 
+## When a Constraint Changes, What Gets Valuable Again
+
+The previous sections give conclusions: judgment is expensive, trust is expensive, context is expensive. Conclusions can be memorized; derivations cannot — the same conclusion turns wrong under a different set of constraints. This section takes the other order: first see which underlying constraint moved and by how much, then derive what becomes valuable.
+
+**Separate the constraints first.** AI directly collapses three: the marginal cost of a single execution (typing, calling an interface, generating a UI version — near zero), the coordination cost of a change (no meeting, schedule, or release train per change), and the cost of copying (a generated artifact duplicates almost for free). It does not collapse three others: the cost of understanding a specific situation, the cost of making a change visible and reversible, and the cost of putting something in front of the people who need it. Those three rise as supply grows: more candidates means filtering costs more; faster generation means judging which version is right costs more.
+
+The asymmetry sets the direction of value. The three collapsed constraints drag down whatever depends on them — implementation, layout, moving things, bookkeeping. The three that did not collapse become relatively more expensive because their denominator collapsed, so whatever depends on them — understanding, judging, distribution — appreciates. "Execution is free, judgment is charged" points the right way but is only half the story: judgment is expensive because understanding and filtering did not get cheaper, not because judgment itself became scarce.
+
+**Three criteria beat a list.**
+
+- **Who captures the released capacity.** When a constraint is lifted, the capacity it released lands somewhere. Release cost dropping from one approval per feature to zero releases the number of changes; the number belongs to whoever calls the system, and the value belongs to whoever can say which change to make. An activity that was merely held still by the old constraint will inflate and then fall back — do not price it during the inflation.
+- **What becomes the complement.** The more AI supplies, the scarcer something else becomes. More execution, scarcer verification signals; more features, scarcer filtering and trust; more generation, scarcer private context. This is why "judgment" is not a universal answer: judgment without a verification signal depreciates too. What is scarce is proven judgment.
+- **What cannot be reproduced.** Can the same model generate it again? Features yes, prompts yes, interfaces yes; private history, a real distribution channel, a willingness to bear consequences no. Differentiation can only land in this column — the context moat and the trust premium above are both statements of it.
+
+**Watch the magnitude.** The constraint that moved most is not development cost but the marginal cost of a single change: the first is a total, the second is the number that changes behavior. Understanding cost and distribution cost barely moved, and attention became more expensive. The strategic consequence is direct: putting resources into generation quality means pushing on the axis that is collapsing. Wish-driven generation is the extreme case on that axis — it repays every already-solved decision each round, so output never accumulates (see [Liquefaction](liquefaction.md), section six, "Wishing Is Not Liquid").
+
+**Price responsibility separately.** In delivery businesses the seller bears the consequences, so a human in the loop sells a premium; in a self-used liquid application the user bears them, and the seller sells what makes that possible — visibility, reversibility, attributability, and independent checking of whatever the user cannot verify (see [Liquefaction](liquefaction.md), section six). The two forms point in opposite directions and share one rule: whoever bears the consequences is the one being priced.
+
+**Liquid software is a case that walks the whole derivation.** Its underlying constraint is one thing: the release cost of replacing a whole version. Once that disappears, four layers are re-derived — feature boundaries go from fixed at design time to grown from feedback; the interface goes from pages to a view assembled from the current state; the organization goes from departments to structures assembled per task; responsibility goes from QA signing off to the user accepting while the system guarantees the invisible half. The derivation also supplies a test: if a layer did not change, that constraint was not really lifted, only covered by process.
+
+**Relationship to the five observations.** Those five are intermediate conclusions of this derivation, not five parallel facts: transaction cost collapse maps to who captures the released capacity; middlemen redefined maps to the complement becoming scarce (quality assurance); pricing moving to risk bearing maps to responsibility being priced; data moats weakening and context moats strengthening map to what cannot be reproduced. The fifth — small and beautiful is easier and easier to kill — comes from a constraint that did not move: the cost of being seen has not fallen.
+
 ## Cross-References
 
 | Document | Relation |
@@ -51,4 +73,5 @@ The barrier to entry falls (one person doing the work of five), but the barrier 
 | [Agent Compound Interest](agent-compound-interest-en.md) | Context accumulation = the business expression of compounding |
 | [AI-Friendly Infrastructure](ai-friendly-infrastructure-en.md) | The infrastructure perspective on value dislocation in the AI era |
 | [Windfall Arbitrage](windfall-arbitrage-en.md) | A comparison of channel controllers, the prepared, and speculators |
+| [Liquefaction](liquefaction.md) | Case: four layers re-derived once the release constraint disappeared, and where acceptance ends and guarantees begin |
 | [Iteration Closed Loop](iteration-closed-loop-en.md) | A case comparison of iterating versus not iterating |
