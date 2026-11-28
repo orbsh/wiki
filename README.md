@@ -121,6 +121,7 @@
 | 文档 | English | 内容 |
 |:--|:--|:--|
 | [AI 时代组织](ai-era-organization-individual.md) | [AI Era Organization and Individual](ai-era-organization-individual-en.md) | 约束-解分析方法论、联邦化、个体崛起 |
+| [AI 时代的最佳操作系统是 NixOS](ai-era-os-nixos.md) | [The Best OS of the AI Era Is NixOS](ai-era-os-nixos-en.md) | 生态锁定的税基是「人操作 GUI」：Word/Photoshop 式门槛的界面项与学习项被 agent 消掉；判据换到系统状态可描述、可复现、可回滚，NixOS 四条结构性质与代价边界 |
 | [液态化](liquefaction.md) | | **科普向**：故事开篇。文件/频道/职级/页面四层边界同源；一个窗口、拖钉成流、夜间扫描投递、可导航三维图；知识、组织、软件是同一张图的四种读法；「门槛转移到验证与担责」的辨析；许愿式生成与液态化的分界 |
 | [AI 时代商业模式](ai-era-business-models.md) | [AI Era Business Models](ai-era-business-models-en.md) | AI 对商业模式的重塑；约束-价值推导：三条判据（势能归谁、互补品、不可复制性）与变化量级 |
 | [风口的三种姿态](windfall-arbitrage.md) | [Windfall Arbitrage](windfall-arbitrage-en.md) | 渠道控制者 / 有准备的人 / 投机者三种姿态与对比：复利资产的差异 |
@@ -140,7 +141,7 @@
 | [Emacs 研究](emacs-research.md) | | Emacs 配置与使用 |
 | [编辑器选型 2026](editor-selection-2026.md) | [Editor Selection Analysis](editor-selection-2026-en.md) | 编辑器选型对比 |
 | [区块编辑器架构](block-editor-architecture.md) | [Block Editor Architecture](block-editor-architecture-en.md) | 区块编辑器设计 |
-| [Linux 桌面工作流](linux-desktop-workflow.md) | | 平铺 WM 到 COSMIC DE 的架构选择：外层堆叠+内层平铺、Nushell+Pop-Launcher 数据流 |
+| [Linux 桌面工作流](linux-desktop-workflow.md) | | 外层最大化 + 内层平铺、Nushell + walker 数据流、niri 自组装体系与按件取用的 DE 组件（Dolphin） |
 | [Linux SSD 优化](linux-ssd-optimization.md) | | SSD 性能优化 |
 | [Debian 容器沙箱](debian-container-sandbox.md) | | 容器化沙箱方案 |
 | [P2P 网格对比](p2p-mesh-networking-comparison.md) | | P2P 网状网络方案对比 |
