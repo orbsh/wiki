@@ -99,6 +99,20 @@ Concurrent input to the same session (typing on a phone and a computer at the sa
 
 A shared session therefore has only one semantic — "the latest intent wins" — with no partially completed intermediate state. When the execution body is stateless, "cancel and redo" is the entire answer for concurrent sessions — no coordination mechanisms such as version numbers or conflict arbitration are needed.
 
+## The Team Shape: The Product's Minimal Conception
+
+The four components presuppose a conversational agent, and that agent's real user is often not one person but a team of three to five. A team is not a single-user session with many people in it: it is one channel written by several members, with coordination happening in the memory layer, not in chat.
+
+- **Space**: one team, one scope (one memory corpus), with channels opened per topic under it. A channel IS one scope's conversation, so container and corpus coincide (k10r `docs/MODELING.md`).
+- **Members**: people register at the venue, their id is a global uuid, and joining a channel makes one member row (ns 42, human/agent kinds); every message carries a sender, so an agent and a person are the same kind of participant.
+- **Entry**: each person has their own agent (their own CLI, their own page). People do not talk to colleagues in a group, and agents do not talk to each other — they read the same memory and write the same memory, with no agent-to-agent protocol (see "No Inter-Agent Protocol").
+- **Coordination**: A's decision lands in the scope as a fact; B's agent reads it while assembling a projection and picks it up in its own conversation. Alignment and compression share one read-time mechanism — the projection IS "what this person needs to know now".
+- **Silence**: an agent is a member, not a host; most of the time it should not speak, and speaks only when the read says it should. The cheap half-step of the passive interrupt lives in k10r, the judgement with the executor.
+
+Three things are not designed across members yet, listed in k10r's `docs/team-shaped-memory.md`: conflict adjudication (today only immutable facts and alias merges), push (k10r reads and never pushes; a wake is armed by the executor after a read), and per-member visibility (a scope is one corpus, member nodes are anchors, not ACLs).
+
+The common "team edition" is a shared knowledge base, a permission tree, and a bot in a group. In that shape the agent is not in the log, messages have no nameable sender, the agent cannot tell what happened while it was silent, and memory has no per-person anchor — the team is a permission domain wrapped around a personal assistant. Why organizations take this shape is in [AI-Era Organization and the Individual](ai-era-organization-individual-en.md).
+
 ## Surface Design: Injection and Triggering
 
 
