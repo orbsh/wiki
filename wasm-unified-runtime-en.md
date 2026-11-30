@@ -89,7 +89,7 @@ In the Aura architecture, Rune is currently retained. As the Rust → Wasm ecosy
 
 ### Steel (Lisp): Lasting Value
 
-Steel's core value is not in runtime performance, but in the deterministic boundaries of S-expressions — parentheses physically lock down scope, with no whitespace ambiguity. This value is unrelated to Wasm: even if all languages could compile to Wasm, policy engines and DSLs would still need a language where "syntax is the AST". Lisp's homoiconicity is something Wasm cannot replace.
+Steel's core value is not in runtime performance, but in the deterministic boundaries of S-expressions — parentheses physically lock down scope, with no whitespace ambiguity. This value is unrelated to Wasm: even if all languages could compile to Wasm, policy carried as text (DSLs, rule languages) would still need a language where "syntax is the AST", and Lisp's homoiconicity is something Wasm cannot replace. Homoiconicity is not a requirement for policy, though: policy can also be a netlist — a graph gives data-as-code too (a subgraph exported from a graph store is a program), with one extra layer a text form does not have: typed ports and edges that can be checked. See [Embedded Script Language Selection](embedded-script-languages-en.md).
 
 ### PyO3 (Python): No Need to Migrate to Wasm
 

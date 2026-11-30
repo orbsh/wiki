@@ -15,5 +15,5 @@
 | `https://github.com/orbsh/okm` | OKM：Object-Keyspace Mapping（项目，原 wiki 文档已并入） | 对标 ORM 的 KV 键空间映射过程宏。交叉引用 kv-storage-engine |
 | `../unified-data-layer.md` | SurrealDB 统一数据层 | 现代多模型引擎、SurrealQL 人体工程学、Redis/PG 插件的统一替代（根目录） |
 | `skillforge.md` | SkillForge | 多引擎 Agent 框架（Agno + Hermes）：上下文传播、技能加载、工具格式化 |
-| `~/world/score` | score | 语义是图的语言（假想设计）：程序是二进制图、文本只是前端之一、渲染是它的投影；定位是粗粒度编排（可暂停、可并行、可审计，叶子语言任意）；plan/run 内核在 `~/world/schematic`。文档在项目仓库 `docs/ideas/` |
+| `~/world/score` | score | 语义是图的语言（假想设计）：程序是二进制图、文本只是前端之一、渲染是它的投影；定位是宿主系统里不坚实的那一层——一张接线图（netlist）：不改核心而改行为，可看懂、可暂停、可替换；数据即代码，图库导出即是程序，叶子语言任意；plan/run 内核在 `~/world/schematic`。文档在项目仓库 `docs/ideas/` |
 | `nixos-config.md` | NixOS 配置 | 基于 Flake 的 NixOS 主机（workstation、server、portable、qemu）、模块结构、便携更新工作流 |

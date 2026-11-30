@@ -18,7 +18,7 @@ When developing a general-purpose business or AI-agent orchestration system in R
 | **Concurrency / async support** | First-class in the kernel (async/await) | Bridged support (Promise-driven) | No native async (requires host bridging) | GIL-limited, needs multithreading / multiprocessing |
 | **Metaprogramming & macros** | Rust-like procedural macros | Lisp syntax-rules hygienic macros | None (fixed at compile time) | Python decorators / metaclasses |
 | **Toolchain (LSP)** | Mature (official LSP) | Immature (basic highlighting) | Depends on the source-language toolchain | Mature Python ecosystem |
-| **Core positioning** | Async scripting, web crawling | Policy engine, DSL, permission routing | Third-party plugin sandbox, compute-intensive (once wasm-gc matures it can become a unified runtime; see [WASM Unified Runtime](wasm-unified-runtime-en.md)) | AI/Data ecosystem reuse |
+| **Core positioning** | Async scripting, web crawling | Rule language, DSL, permission routing | Third-party plugin sandbox, compute-intensive (once wasm-gc matures it can become a unified runtime; see [WASM Unified Runtime](wasm-unified-runtime-en.md)) | AI/Data ecosystem reuse |
 | **Startup latency** | Milliseconds | Milliseconds | Milliseconds (JIT compilation) | Tens of milliseconds (interpreter init) |
 | **Memory footprint** | ~5-10MB | ~3-5MB | ~2-8MB (depends on the module) | ~20-50MB (Python runtime) |
 | **Security isolation** | In-process, relies on host restrictions | In-process, no I/O by default | Hardware-level sandbox (cosmic-grade isolation) | In-process, GIL-protected |
@@ -30,7 +30,7 @@ In the ultimate geek full-stack architecture, the framework provides four embedd
 
 | Scenario requirement | Recommended solution | Rationale |
 |---------|---------|------|
-| **High-risk policy engine** | Steel (Lisp) | 100% character-boundary determinism, naturally sandboxed isolation, no whitespace/indentation ambiguity |
+| **High-risk policy carried by a script** | Steel (Lisp) | 100% character-boundary determinism, naturally sandboxed isolation, no whitespace/indentation ambiguity |
 | **Heavy async web crawling** | Rune | Native async/await, fits perfectly into Tokio Futures |
 | **Third-party plugin hosting** | Wasm | Hardware-level sandbox isolation, supports Rust/C/C++/Go compilation artifacts. Once wasm-gc + WASI mature it can be extended into a unified runtime (see [WASM Unified Runtime](wasm-unified-runtime-en.md)) |
 | **AI/ML model inference** | PyO3 | Zero-overhead reuse of the HuggingFace/PyTorch/LangChain ecosystem |
@@ -38,8 +38,20 @@ In the ultimate geek full-stack architecture, the framework provides four embedd
 | **Compute-intensive tasks** | Wasm | JIT compilation approaches native performance, linear memory model. Once wasm-gc lands it can carry more languages (see [WASM Unified Runtime](wasm-unified-runtime-en.md)) |
 | **Legacy Python code integration** | PyO3 | Call .py files directly, zero migration cost |
 | **Permission routing / access control** | Steel | The topological geometry of S-expressions can never be ambiguous |
+| **Policy that must be auditable, pausable, exportable from a graph store** | Graph (score-like) | Policy is structure, not text: the sandbox comes from "no arbitrary code", a pause point is a node boundary, a change is a node added or an argument replaced; the cost is that the host must grow its own operation table |
 
 **Key clarification**: the framework only provides runtime capabilities; it does not decide which language is used. The user, according to the concrete business scenario (choose Steel if a DSL is needed, Rune if async is needed, Wasm if a plugin sandbox is needed, PyO3 if the AI ecosystem is needed), explicitly chooses and writes the corresponding code.
+
+### 1.3 The Fifth Category: policy is not a script, it is a graph
+
+The first four categories all embed an interpreter and let the user write a script; this one replaces the premise — policy is not carried by a script. It is not a fifth VM; it is the "no VM" option.
+
+- **Three layers**: a host language implements the engine; the engine exports a table of typed operations (the surface of the mechanism: enumerable, bounded); policy is a graph — which steps, under which conditions, in what order, and what happens on failure.
+- **Why not a script**: the sandbox is not tightened permissions but the absence of any code to write; what is audited is structure rather than text; a pause point is a node boundary and the state is the values on the ports; a change is structural (add a node, replace an argument, re-point an edge), not a patch to text.
+- **Data as code**: a subgraph exported from a graph store is a program that runs once it passes validation — policy already exists as data and does not need a parallel script. This shares its root with Lisp's homoiconicity, but a graph adds a layer that can be checked: typed ports and edges.
+- **When a script still wins**: policy that needs levels of abstraction, algorithms, per-frame logic, or the Python library and async ecosystem — that is the home ground of the host language and of scripts; a graph has to grow those deliberately and never reaches that depth.
+- **Status and cost**: score (`~/world/score`) is a design draft with one vertical slice and no ecosystem; every host has to turn itself into an operation table, which is the adoption cost and the ceiling of a first release.
+- **Naming**: the category is a **netlist** (Chinese: 接线图) — one word for both the outside port connections and the inner wiring. Rejected: "policy engine" (collides with OPA / XACML and implies "always terminates, decision tables"); "workflow / process / pipeline" (BPMN, CI, data pipelines — and they import flow semantics); "policy graph" (already used for alert orchestration at Aliyun SLS and by the Koog agent framework); "plumbing" (already a small language and runtime that declares components and wires them, `.plumb`); "wiring" (a microcontroller framework); "conduit" (the predecessor of Linkerd 2). In EDA a netlist is the canonical artifact — the schematic is the drawing, the netlist is the connection list a machine executes — and no software category has claimed the word.
 
 ## 2. Developer Cognitive Conflict and Psychological Logic
 
@@ -101,7 +113,7 @@ In industrial-grade scenarios, a single embedded language cannot satisfy all nee
 ```
 [User selects the language based on business needs]
     │
-    ├─► Need a DSL / policy engine? ──────────────────► [Steel Lisp]
+    ├─► Need a DSL / rules, written in a script? ────► [Steel Lisp]
     │                                                   └─ 100% deterministic boundaries, zero ambiguity
     │
     ├─► Need async network crawling? ─────────────────► [Rune]
