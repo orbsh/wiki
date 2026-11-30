@@ -1,25 +1,33 @@
 # The Myth of Visualization
 
-**Thesis**: Visualization is not a solution to complexity — it is complexity in disguise.
-**Scope**: A structural critique of no-code/low-code paradigms.
+**Thesis**: A graph expresses more structure than linear text, yet it is sold as the simpler thing; what is wrong with low-code is the implementation and the promise, not the category.
+**Scope**: A critique of the no-code/low-code state of the art — not a rejection of writing programs as graphs.
 
-## The Core Myth
+## Two Premises That Do Not Hold
 
-Visual tools (Scratch, Dify, Flowise, and various low-code platforms) share an implicit assumption: **text is the obstacle; graphics are the cure**. This assumption falls apart on every level.
+Visual tools (Scratch, Dify, Flowise, and various low-code platforms) share two premises.
 
-## The Low-Code Paradox: Syntax Was Never the Problem
+The first: **text is the obstacle; graphics are the cure**. Syntax is a negligible share of total complexity — junior developers don't struggle with syntax, they struggle with logic, architecture and edge cases; senior developers even less. Treating syntax as the main barrier is like treating the menu as the main obstacle to cooking.
 
-The core value proposition of no-code/low-code tools is "let business users write programs," and they treat **syntax** as the primary barrier.
+The second: **a graph is simpler than text** — "no coding required," a goal some of them actually try to reach. This one is worse than the first: what a graph expresses is *more* complex than linear text. Text is a total order; a graph is a partial order with arbitrary node degree and spatial relations. Draw the complex thing as a graph and then promise it is easier to understand than the simple thing — you are betting the reader will not look at the structure.
 
-But in real software engineering, syntax accounts for a negligible fraction of total complexity. Junior developers don't struggle with syntax — they struggle with logic, architecture, and edge cases. Senior developers even less. Treating syntax as the main barrier is like treating the menu as the main obstacle to cooking — you're solving a problem that doesn't exist.
+## What Is Wrong with Low-Code Is the Implementation
 
-**The real barrier is complexity management**, and visual forms are worse at this than text.
+The direction is not in question. Writing programs as graphs *is* low-code: you debug while you draw, and an edit is a new program. That is a serious use case.
 
-## Structural Defects of GUI Software
+What fails is the implementation, on two levels. On the surface: **poor implementation** — typically rules spread into a pot of JSON with a general-purpose canvas editor on top (the Dify family; see [Dify Critique](dify-critique.md)). Deeper: **text-based tooling has accumulated far more engineering than graph editing has** — diff/merge, LSP, grep, pipes, version control, SSH and headless operation were all built over decades, while graph programming is harder in itself (layout, implicit dependencies, how to diff a structure, how to compose), so far fewer engineers have been spent on it.
 
-Scratch looks simple, with no memory burden. But all GUI software shares the same structural flaw: **eliminating memory burden through menus, at the cost of inefficient operations, inflexibility, poor composability, easy omission, and implicit dependence on UI layout**.
+So graph editing being behind does not conflict with GUIs succeeding: GUIs succeeded broadly, and image editing (Photoshop and kin) is doing fine. What lags is not "graphics" but "programming with graphs" — the harder problem, with the smaller workforce.
 
-| Dimension | GUI / Visual | Text |
+## Inefficiency Is a Property of Tools, Not of Media
+
+Following from that: efficiency lives in the tools, not in the medium. Some mind-mapping editors are very efficient to edit in; Emacs' Paredit is essentially **tree-based graph editing** and it is extremely efficient — even though it operates on a text interface. Efficiency comes from editing primitives (structural selection, structural operations, immediate feedback), not from pixels.
+
+## Today's General Canvas vs Text Tooling
+
+This table compares not "graphics" and "text" but **today's general-purpose canvas editors** against **text tooling with thirty years of accumulation**. Once graph editing grows the engineering listed above, several rows will change — which is exactly what a project like score is for.
+
+| Dimension | General canvas tooling | Text tooling |
 |:---|:---|:---|
 | **Memory burden** | Low (menu hints) | High (must recall commands/syntax) |
 | **Operational efficiency** | Low (mouse clicks, menu navigation) | High (direct keyboard access) |
@@ -34,11 +42,11 @@ Scratch looks simple, with no memory burden. But all GUI software shares the sam
 | **Transferability** | Tied to specific tools (knowing Dify doesn't help with Flowise) | Cross-tool universal (regex, pipes, shell are universal languages) |
 | **Offline / Remote** | Requires a display server (X11/Wayland) | Works over SSH, containers, headless environments |
 
-GUIs use menus to eliminate memory burden, but they introduce a new cognitive cost: you must understand the UI's layout logic just to find the feature you need. The memory burden of text commands is one-time (once learned, never forgotten), while the layout comprehension cost of GUIs is ongoing (you must re-orient yourself every time).
+A canvas removes the memory burden through menus and dragging, at the cost of operations measured in clicks, flexibility bounded by preset nodes, wiring that depends implicitly on layout, and connections that are easy to leave out. Text's memory burden is one-time (once learned, never forgotten); the layout comprehension cost is ongoing (you re-orient every time).
 
-## Text + LSP > GUI, Text + AI >> GUI
+## Text + LSP Is an Accumulation, Not a Nature
 
-Text-based forms vastly outperform GUIs when augmented with LSP (Language Server Protocol). LSP provides all the conveniences of a GUI (auto-completion, go-to-definition, hover documentation) while retaining all of text's advantages (speed, flexibility, composability).
+Text with a language server beats general canvas editors by a wide margin. LSP brings the canvas' conveniences (completion, go-to-definition, hover docs) into text while keeping text's speed, flexibility and composability. Note that this is the evidence for the previous section: LSP is decades of engineering, and graph editing has no counterpart — not because it cannot exist, but because nobody has spent the years.
 
 With AI, the gap becomes a qualitative leap. LLMs are text in, text out — they read text, write text, understand text. There is zero format-conversion overhead between text operations and AI. GUI operations require an additional intent translation layer: user acts on UI → UI state changes → AI must interpret UI state → AI outputs text instructions → instructions are translated back to UI actions. Every step loses information.
 
@@ -157,9 +165,9 @@ But this is like replacing SQL with a graphical database management tool — it 
 
 ## Conclusion
 
-The real value of visualization isn't "lowering the barrier" — it's "letting non-technical people participate." But this value is overestimated — what non-technical people need isn't drag-and-drop nodes, but the ability to describe requirements. AI can understand requirements; it doesn't need someone to draw a flowchart on its behalf.
+The value of visualization is not "lowering the barrier" but making structure visible, editable and auditable. Today's low-code gets both backwards: an expression for a structure that deserved its own design, stored as JSON, sold as "no programming needed."
 
-The structural defects of visual forms (inefficiency, inflexibility, poor composability, implicit layout dependencies) are amplified in the AI era. The structural advantages of text (zero format overhead, composability, scriptability, version control) are equally amplified. As the balance shifts, the survival space for visual tools narrows to a very thin band: presentation interfaces (dashboards, data visualization) and ultra-simple operations (one-click deployment). Outside these two niches, text wins across the board.
+So the criterion is not "graph or text" but whether **this layer has a representation and engineering of its own**. Where it does not, text wins across the board on accumulated strength — zero format overhead, composability, scriptability, version control, all amplified in the AI era. Where it does (rare today), a graph gets what text cannot: the whole shape visible at once, and edits made to the structure instead of to a string. For general tools the niche is thin: presentation (dashboards, data visualization) and one-click operations. For a dedicated policy layer the slot is empty — see the fifth category in [Embedded Script Languages](embedded-script-languages-en.md).
 
 ---
 
@@ -173,4 +181,5 @@ The structural defects of visual forms (inefficiency, inflexibility, poor compos
 
 ## Revision
 
+- 2026-11-30: position corrected — low-code as a way of programming is a serious use case; the failures are implementation and promise (JSON plus a general canvas, missing engineering, selling a more complex structure as a simpler one). Dropped the "text is inherently more efficient" inference: efficiency lives in tools, and mind-map editors and Paredit (tree-based graph editing) are counter-examples.
 - 2026-09-17: added "Core and Interface Split" — the Core/interface layering of client software (GUI for adoption, CLI for composition, HTTP for serving), the Clash model vs. the qBittorrent screen-casting counterexample, with the test being whose interaction logic the interface implements; content migrated here after being mistakenly placed in Fractal.md.
