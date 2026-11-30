@@ -81,7 +81,11 @@ The cost sits in three structural places.
 
 So the conclusion is not that a plugin framework cannot do it, but that the bolt-on has to reimplement the control plane in full — and that control plane is k10r. The migration costs close to a rewrite while buying little: where an existing product's value is its desktop experience and plugin ecosystem, emptying out its state to keep the shell is dismantling a motorhome to haul bricks.
 
-This section's description of a specific framework's internals comes from an external analysis supplied to us (DSH / Cordis: a resident Node.js process, a plugin microkernel, JSONL sessions, pre-request interception). We did not verify that code; the structural conclusion depends only on the abstract shape "resident loop plus callback-style extension".
+"Bolt-on is possible" does not mean the direction has a future. Its problem is not that the plugin mechanism is not good enough; it is that the conventional path has run out: the agent's main loop is essentially fixed — function calling, skill, harness — and changes land on details of the same loop, on a scale of years, far slower than model releases. What keeps changing is the function side: skills accumulate, and once they liquefy even their boundaries move; control flow has not gained a new structure in a decade. Programming languages work the same way — write any function you like, the control-flow primitives barely move. So "everything is a plugin" is not a new direction: it moves the front-end plugin and DI-container practice of fifteen years ago onto the composition layer, and where execution happens, where state lives, where the cache boundary sits are none of them changed.
+
+This shape's extension points do not touch the control flow either: a row in a table, a skill emerging from the graph, a fact appended to the graph. The real difference is not whether extension is possible, but whether extension reads data or travels a callback.
+
+This section's description of DSH / Cordis internals comes from public documentation and one external source-code read (a resident Node.js process, a plugin microkernel, an append-only session log, pre-request interception points). The code was not read line by line; the structural conclusion depends only on the abstract shape "resident loop plus callback-style extension" and on one positional fact: the log is inside the process, and so is the projection.
 
 ## Costs and limits
 
@@ -95,10 +99,10 @@ This section's description of a specific framework's internals comes from an ext
 
 | Dimension | Loop-centric (plugin framework) | Projection-centric (this shape) |
 |:--|:--|:--|
-| Session truth | A message array in process memory, persisted asynchronously | An append-only log; the projection is assembled at the read |
+| Session truth | A session log folded in-process by a resident agent object | An append-only log in a separate service; the projection is assembled by the storage layer at the read |
 | Compression decision | A pre-request hook judging the message array | The storage layer's verdict at the read, handed down with the projection |
 | Extension point | A callback registered with the kernel, with order and lifecycle | A row in a table (tail operation / tool / fact) |
-| Recovery | Serialize the loop's internal state | Re-read the projection; the executor is disposable |
+| Recovery | Replay the log and rebuild the resident agent | Re-read the projection; no executor object exists between deliveries |
 | Parallelism | Clone context by hand inside the loop and handle races | Two independent requests over one prefix; reads concurrent, writes serialized per turn |
 | Control | The code loop emits events, the plugin decides whether to rewrite | The service has decided; the executor complies |
 
