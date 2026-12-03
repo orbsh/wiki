@@ -564,6 +564,18 @@ Conclusion: the file is the SKILL's **distribution form**, not its **capability 
 
 Two axes separate the forms: the **ecosystem axis measures the handshake cost between unfamiliar implementations; the extension axis measures cost and loss that grow with the number of entities**. File-based SKILLs win on the ecosystem axis — anyone can write one, anyone can read one, no runtime dependency — and lose on the extension axis. MCP is the network version of the same structure ([MCP Critique](mcp-critique-en.md)).
 
+### A SKILL Has No Interface; a Graph Does
+
+A SKILL is one block: description, steps and code fused together, with no interface facing outward. Reusing it means copying the whole thing, and the copies then drift — redundancy and coupling are not a discipline problem, they follow directly from having no interface. A graph differs: ports and types *are* the interface, composition is port matching, and a mismatch fails on the spot.
+
+Three costs, each mapping onto a mechanism a graph already has:
+
+- **No interface** → reuse is copying → redundancy and drift. A graph composes by port, so overlap is visible at composition time.
+- **No types** → a misspelled name or a wrongly shaped argument surfaces at run time, after the side effects have happened. A graph passes two gates before it runs (parse, validate).
+- **No identity** → "the same thing" written in two turns cannot be pointed at: a journal does not match the program, so resume and audit have nothing to stand on. A graph carries a content fingerprint, the journal header holds it, and resume checks it first.
+
+So the executable unit should not be a SKILL, it should be a graph; a SKILL falls back to "knowledge a person hands a model". This is not the same judgement as §Liquefaction — that one is about organizational capacity and boundaries; this one is about the form of the object: a SKILL lacks an interface, not scale. The same argument written from the language side lives in the score repository: [SKILLs are solid, the world is liquid](https://github.com/orbsh/score/blob/main/docs/ideas/102-skills-are-solid-the-world-is-liquid.md).
+
 ### The Control-Target Criterion: ACL Has No Clear Control Target
 
 The scale criterion discusses "how cost degrades"; the control-target criterion discusses "whether there is anything that can be authorized". The two run in parallel, and neither can be missing.

@@ -32,6 +32,8 @@
 - effector 被 aura 托管（bgi 进程 / 嵌入载体）
 - k10r 与 AI 端点同类：外部依赖，URL 可达即可，不在栈图内
 - okm 被全部依赖（git 依赖，跟随 main）
+- **score 是语言层**：图格式 + 一趟执行 + 接缝（`Methods`）。它不进 spawn/托管链——图要不要送到 aura 跑，是驱动侧的决定（score PLAN §计划）
+- **booth 的形态在运行期生成**：k10r 以液态 skill 导出，「外部世界有哪些动作」不再是一张提前写好的目录；可执行单位是图而不是 skill（[判据](graph-memory.md) §skill 没有接口，图有）
 
 ## 当前状态一览
 
@@ -43,6 +45,7 @@
 | [prism](https://github.com/orbsh/prism/blob/main/docs/PLAN.md) | Phase 1 收尾（logout + server-side revocation 已落地） | turn verbs（gravity M-A 已解锁） | — |
 | [effector](https://github.com/orbsh/effector/blob/main/docs/PLAN.md) | pyo3 0.29 + 改名完成 | A4 USAGE 双语扫尾（低优） | — |
 | [okm](https://github.com/orbsh/okm/blob/main/docs/PLAN.md) | 全部 shipped phases 稳定 | 跟随消费者需求 | — |
+| [score](https://github.com/orbsh/score/blob/main/docs/PLAN.md) | 语言切片 + `Methods` 接缝 + 接口导出（JSON Schema / tool-call）落地 | 并行与分布、core 拆分（计划，未实施） | — |
 
 **关键路径**：krystallizer channel log → gravity Phase 0/1 → prism turn verbs → gravity Milestone B（booth 绑定）
 
@@ -106,3 +109,8 @@
   graph-memory（§文件式 SKILL 的位置、§液态化）、krystallizer（§不提供协议面）、
   stateless-agent-architecture（§没有 agent 间协议）、mcp-critique（§同一类的
   协议）、multi-agent-critique（§2.5 环境中心）中英同步。
+
+### 2026-12-02
+
+- **可执行单位是图，不是 skill**：外部世界的形态归 booth，k10r 在运行期以液态 skill 导出；skill 退回为「人给模型的知识」。判据是对象形态而非组织容量——skill 没有接口（复用即复制→冗余漂移）、没有类型（错得晚）、没有身份（不可指认）；图的指纹、两道门、journal 恰好是这三条。立论在 score `docs/ideas/102`，规范落在 [graph-memory](graph-memory.md) §skill 没有接口，图有（中英同步）。
+- **score 进入栈总览**：语言层，不进 spawn/托管链。并行与分布式记为计划（就绪节点同趟发火；按并行度分派工作节点；先留可替换的执行点），core 与文本前端计划分离（`score-lang`）。
