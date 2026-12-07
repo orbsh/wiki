@@ -214,6 +214,19 @@ Zig's critique hits the core problem of both languages precisely: in the name of
 
 → For the detailed argument, see [Go, Zig and Anti-Intellectualism](go-zig-anti-intellectualism-en.md) §2
 
+### Java: Misaligned Language and Deployment Model
+
+- **Runtime shape**: the JVM starts slowly and sits heavy in memory, which contradicts single-binary, start-on-demand distribution; in the container era that cost is paid on every deploy.
+- **Language**: verbose, with boilerplate and accessors eating the expression budget; it has generics but no algebraic types and no zero-cost abstraction, leaving expressiveness locked by backward compatibility.
+- **Ecosystem**: JAR classpath version conflicts, heavyweight framework conventions, and Spark/Flink dragging the JVM into big data—the weight usually comes from the JVM, not from the data problem ([NL2SQL Architecture](nl2sql-architecture.md)).
+- **Conclusion**: use it only to maintain existing Java systems; never for new projects.
+
+### PHP: Thirty Years of Naked Types
+
+- Weak implicit conversion (`"5" + 10 == 15`), global variables, no namespaces—historical baggage; the language itself had no type system for decades and leaned on frameworks to patch around it.
+- The architectural consequence is larger than the language one: PHP-FPM's request-process model forces "shared hosting" style design—file locks, Redis for sessions, MySQL as shared state—and the whole "PHP + Redis + MySQL + Nginx" patch stack descends from it ([Redis Critique](redis-critique-en.md)).
+- **Conclusion**: not the mild judgment "unsuited to modern projects" but the stronger one—its design premises (stateless requests + a shared block filesystem) are themselves obsolete.
+
 ### Scala / Haskell: Excellent Languages, Bad Environment
 
 The design quality of the languages themselves is very high:

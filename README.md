@@ -24,7 +24,6 @@
 | [AI Agent 选型](ai-agent-selection.md) | | 轻量 CLI Agent 选型调研——已定案：Hermes 主力 + jcode 救援，Open Interpreter 移除 |
 | [多智能体批判](multi-agent-critique.md) | [Multi-Agent Critique](multi-agent-critique-en.md) | 多 Agent 模式的技术批判 |
 | [辩论验证](debate-validation.md) | | Prefix Checkpoint 方案的辩论验证过程：帕累托最优论证、层次隔离、揭穿 AI 幻觉 |
-| [用户画像：Orbit](orbit-profile.md) | | Orbit（O）的偏好、习惯、技术立场 |
 | [智力金字塔模型](intelligence-pyramid.md) | [Intelligence Pyramid](intelligence-pyramid-en.md) | 多级智力架构与卸载策略：LLM→ML→算法→代码的梯度平衡 |
 
 ## LLM 与认知
@@ -47,7 +46,7 @@
 | 文档 | English | 内容 |
 |:--|:--|:--|
 | [AI 友好基础设施](ai-friendly-infrastructure.md) | [AI-Friendly Infrastructure](ai-friendly-infrastructure-en.md) | 声明式 OS、全链路排查、NixOS 为何最适合 AI |
-| [架构选择](architecture-choices.md) | [Architecture Choices](architecture-choices-en.md) | 网关选择、仓库策略（Zot+WG）、Redis/数据库批判 |
+| [架构选择](architecture-choices.md) | [Architecture Choices](architecture-choices-en.md) | **立场总览**：判断轴（终态/长期/复杂度不可削减）、通信（WS 默认）、数据（统一引擎/okm）、SQL（PG）、语言（Rust）、网关与仓库 |
 | [统一数据层](unified-data-layer.md) | [Unified Data Layer](unified-data-layer-en.md) | SurrealDB 多模型引擎、SurrealQL 人体工程学、与 PG 的分层选型 |
 | [SQL/PGQ 属性图查询](property-graph-queries.md) | [Property Graph Queries](property-graph-queries-en.md) | 在表上声明图、一图多关系、跨图查询、权限可达性、与图数据库/递归 CTE 的关系 |
 | [SurrealDB 评估档案](query-language-design.md) | [Query Language Design](query-language-design-en.md) | SurrealDB 评估档案：SQL 的根本性缺陷、SurrealQL 的架构级解法、挑战者逻辑 |
