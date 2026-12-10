@@ -94,6 +94,7 @@
 | [开放世界 ARPG：《星尘》架构与玩法](open-world-arpg-design.md) | | 《星尘》项目：四条开放轴与群岛拓扑、岛作为玩法原子与浅水/桥/填海、星尘经济与贸易、连通分量与合服、链只做资产登记、近程射击候选玩法、OKM 数据层 |
 | [游戏设计逻辑](game-design-logic.md) | | 武器形态三轴与命中率平方反比、地形与战术判据、通路与聚落形态、帧经济学、平衡三层工具、可组合性分层 |
 | [Go, Zig 与反智主义](go-zig-anti-intellectualism.md) | [Go, Zig and Anti-Intellectualism](go-zig-anti-intellectualism-en.md) | Go, Zig 与反智主义 |
+| [图即程序](graph-is-the-program.md) | | 以图为程序本体的编排语言：节点=操作、边=数据、run=日志；机制与策略分离、容器一件步、开放系统与封闭词表、日志是地板。score 的设计 |
 | [嵌入式脚本语言](embedded-script-languages.md) | [Embedded Script Language Selection](embedded-script-languages-en.md) | 嵌入式脚本语言选型 |
 | [Lambda 到硅](lambda-to-silicon.md) | [Lambda to Silicon](lambda-to-silicon-en.md) | 从 Lambda 演算到硅片的计算模型演进 |
 | [内存布局与分配模型](memory-layout-and-allocation.md) | | 水平地址空间与增长方向、栈减法寻址与栈平衡算术、堆加法寻址与碎片、字节序、五种内存模型（Rust / GC / Zig / Odin / Goose）的筹码交换 |
@@ -184,7 +185,6 @@
 | [Fluxora 决策](projects/fluxora-decisions.md) | | Fluxora ADR |
 | [NixOS 配置](projects/nixos-config.md) | [NixOS Configuration](projects/nixos-config-en.md) | NixOS 主机配置与模块结构 |
 | [SkillForge](projects/skillforge.md) | | 多引擎 Agent 框架 |
-| [score：图即程序](projects/score.md) | | 图原生的编排语言：节点=操作、边=数据、run=日志；机制与策略分离、帧等待不阻塞、日志是地板 |
 | [知识库](projects/knowledge-base.md) | [Knowledge Base](projects/knowledge-base-en.md) | SurrealDB RAG 架构 |
 | [部署 CI](projects/deployment-ci.md) | | Helm 部署与 CI 数据配置 |
 | [RisingWave CDC](projects/risingwave-cdc.md) | | RisingWave CDC 方案 |
