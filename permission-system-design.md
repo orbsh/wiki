@@ -100,6 +100,116 @@ provider 有多个出口：prompt 渲染、检索、读指令、读引用、执�
 
 点击只产生 F 或 T，H 是派生结果、不落库。一次点击发一条操作，落在被点的那一行，**子树由上游写**。渲染器只描述结构、不拥有数据；让它自己改树，等于两份状态加一次静默分叉。代价是上游要实现"把状态写到子树"。
 
+## 接口的数据约定
+
+前面讲的是为什么，这一节把几处"缝"的载荷写成契约：谁给什么、返回什么、缺了怎么办。只定形状不定失败语义的接口，实现方会各写一套。
+
+### 策略缝
+
+```text
+事件  SkillFilterEvent { context, skills: [SkillSpec] }
+读取  user_id = context.user_id（匿名为空）
+返回  set[str] | None            # None = 不表态
+合并  以目录全部名字为起点，逐个与非 None 的结果取交集
+缺失  没有 handler 即不限制（宿主的默认语义）
+出错  异常向上抛，宿主据此判失败；权限扩展必须表现为"空集"
+```
+
+事件里带完整目录而不只是名字，是为了让策略能在同一次请求里做改名对账与告警；返回只给名字、不给掩码，理由在第五节。
+
+### 数据源缝
+
+排他 hook，取一次对象，之后按用户调对象方法：
+
+```text
+hook  rbac.source（exclusive）
+事件  { context }
+返回  RoleSource | None           # None = 没有数据源
+```
+
+读侧：
+
+```text
+name                              # 诊断用
+version() -> str                  # 每次写都必须变化
+snapshot() -> RoleSnapshot        # 不可变快照
+user_roles(user_id) -> UserAssignment
+```
+
+快照与赋值的形状：
+
+```text
+RoleSnapshot   { version, roles: {id: Role}, graph: RoleGraph,
+                 group_roles: {group_id: frozenset[role_id]}, warnings }
+Role           { id, name, allow: frozenset[str], deny: frozenset[str] }
+UserAssignment { roles: frozenset[str], groups: frozenset[str] }
+RoleGraph      { 邻接表；subtree(group_id) 返回该组及其全部后代 }
+```
+
+快照另带一张内部掩码表，那是策略的实现细节，不进契约。
+
+写侧与管理面共用同一个对象：
+
+```text
+create_role(name) -> role_id
+set_role_skills(role_id, skills, *, deny=False)
+assign_user_role(user_id, role_id)
+revoke_user_role(user_id, role_id)
+```
+
+三条语义约定：
+
+- `version()` 是唯一的失效信号：任何写都要让它变化，读侧只信它。
+- 快照不可变：重载是换一份引用，不是改旧的那份。
+- 坏数据的处理分两档：缺父、组持有不存在的角色——记进 `warnings` 继续；成环——整份快照拒绝，因为闭包算不出来，继续只会算出一个错的。
+
+### 存储表
+
+SQLite 的形状，其他后端同构：
+
+```sql
+CREATE TABLE role   (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE grant_ (role_id TEXT NOT NULL, skill TEXT NOT NULL, PRIMARY KEY (role_id, skill));
+CREATE TABLE deny_  (role_id TEXT NOT NULL, skill TEXT NOT NULL, PRIMARY KEY (role_id, skill));
+CREATE TABLE grp    (id TEXT PRIMARY KEY, parent TEXT, name TEXT NOT NULL);
+CREATE TABLE member (group_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (group_id, user_id));
+CREATE TABLE held   (user_id TEXT NOT NULL, role_id TEXT NOT NULL, PRIMARY KEY (user_id, role_id));
+CREATE TABLE gheld  (group_id TEXT NOT NULL, role_id TEXT NOT NULL, PRIMARY KEY (group_id, role_id));
+CREATE TABLE meta   (k TEXT PRIMARY KEY, v TEXT NOT NULL);   -- version
+```
+
+约定：权限行存名字不存位；`parent` 为空即根；写事务里递增 `meta.version`。
+
+### 树节点的 wire
+
+```text
+节点  { type: "tree", id, attrs, source, sink, children }
+attrs { selector, indent, guides, draggable, deletable, check, collapsed }
+行    列表槽里的节点，其 id 即路径（"a/b"）；同级顺序 = 列表顺序
+勾选  check 是行节点内的 JSON Pointer，例如 /bind/value/default
+```
+
+三种上行，`id` 是树节点自身：
+
+```json
+{"op": "move",   "from": "a/b", "to": "a/c/b"}
+{"op": "delete", "path": "a/b"}
+{"op": "check",  "path": "a/b", "state": "T"}
+```
+
+约定：
+
+- 一次点击一条 op；`state` 只出现 F 与 T，H 由子树折叠算出、不落库。
+- 上游收到 `check` 后把状态写到该路径的整棵子树；渲染器不改自己的数据。
+- 展开与折叠只在浏览器里，不上行；`collapsed` 只提供初始值。
+- 拖拽落点为空表示移到根；落进自己的子树是非法操作，渲染器直接丢弃。
+
+| 位置 | 载荷 | 缺失时 | 出错时 |
+|:--|:--|:--|:--|
+| 策略缝 filter | 上下文加目录，返回名字集 | 全可见（宿主语义） | 拒绝 |
+| 数据源缝 source | 空上下文，返回 RoleSource | 拒绝 | 拒绝并按退避重试 |
+| 树的上行 | 路径操作 JSON | 不适用 | 丢弃非法操作 |
+
 ## 常见错误清单
 
 - 权限扩展缺席或加载失败时，目录变成全可见（fail-open）。
