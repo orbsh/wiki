@@ -712,6 +712,7 @@ Redis 唯一剩下的合理性是**惯性**——来自 PHP 时代的历史约�
 
 ## 交叉引用
 
+- **[内聚先于解耦](cohesion-before-decoupling.md)**：本文"拆得开、聚不拢"那条判据的出处与推广——拆完之后谁完整持有定义。
 - **[Aura 架构](aura-architecture.md)**：Fjall + 独立元数据（单写无共识）的完整架构设计——存算一体的现代分布式摊位引擎。
 - **[嵌入式脚本语言](embedded-script-languages.md)**：本批判在脚本层的对应物。
 - **[Fractal.md](Fractal.md)**：第一性原理工程决策闭环——Redis、Koto、Helix 共享的"奥卡姆剃刀"方法论。

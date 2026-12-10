@@ -243,5 +243,6 @@ commands.entity(e).insert(FlashColor { timer: Timer::from_seconds(0.15, TimerMod
 
 ## 交叉引用
 
+- [组合胜于继承](composition-over-inheritance.md)：ECS 是这条原则最干净的例证之一；语言与权限里的同形结构，以及组合的边界
 - [现代语言设计](modern-language-design.md)：ECS 的 `component` 与 `trait` 同属"标签（一物多标签 = 倒排索引）"结构；组件组合对应参数多态而非 OO 的包含多态
 - [AI 辅助视频制作与游戏引擎](ai-creative-production-workflow.md)：fabricario 管线中 Bevy 作为交互式出口的定位

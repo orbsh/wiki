@@ -86,6 +86,8 @@
 | [Flux 架构](flux-architecture.md) | [Flux Architecture](flux-architecture-en.md) | 响应式通信模式：从被动拉取到主动推送，Fluxora = Flux + Aura |
 | [WASM 统一运行时](wasm-unified-runtime.md) | [WASM Unified Runtime](wasm-unified-runtime-en.md) | WebAssembly 统一运行时架构 |
 | [现代语言设计](modern-language-design.md) | [Modern Language Design](modern-language-design-en.md) | 语言设计趋势与分析 |
+| [组合胜于继承](composition-over-inheritance.md) | | **本体论**：树 vs 标签、判据（新增一层加的是数据还是规则）、语言/ECS/权限三个案例、多维现实与多元价值、组合的三条边界与两项代价 |
+| [内聚先于解耦](cohesion-before-decoupling.md) | | **判据**：拆完之后谁完整持有定义；Redis、服务收拢、授权单位、键空间与物理分区四个案例；两根易混的轴（单向依赖、正交完备）与失效形态 |
 | [适合 LLM 编写的编程语言](llm-language-selection.md) | [Language Selection for LLM-Generated Code](llm-language-selection-en.md) | 生成者侧判据：验证成本、逃生通道与治理、按语言的评级 |
 | [编程语言选型](language-selection.md) | [Programming Language Selection](language-selection-en.md) | 人类侧：认知负荷、四象限领地、生态与工具链、被淘汰语言 |
 | [Rust 工程约定](rust-engineering-conventions.md) | | 语言层错误与克隆立场、测试即 API 文档、限制型 lint 门禁、git 依赖与跨仓迁移、共享 build-dir、过程宏 quote! 陷阱、PyO3 绑定、引擎选型测量 |

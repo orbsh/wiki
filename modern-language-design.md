@@ -445,6 +445,7 @@ Rust 的多 trait 同名方法策略把这个差别钉死了（实测）：
 
 ## 交叉引用
 
+- **[组合胜于继承](composition-over-inheritance.md)**：本文第四节的语言谱系在跨领域层面的展开——同一结构在 ECS、RBAC、配置里的形态，以及多维现实那一层。
 - **[统一数据层](unified-data-layer.md)**：SurrealQL 的"泛 Rust 血统"——与现代系统语言共享设计基因。
 - **[Zig 与反智主义](go-zig-anti-intellectualism.md)**："简洁"的假象——通过阉割表达能力制造的幻觉。本文的反面论据来源。
 - **[ECS 实体组件系统](entity-component-system.md)**：ECS 作为"标签（一物多标签）"结构在游戏领域的干净例证——component 与 trait 同类。
