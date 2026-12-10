@@ -184,7 +184,7 @@
 | [Fluxora 决策](projects/fluxora-decisions.md) | | Fluxora ADR |
 | [NixOS 配置](projects/nixos-config.md) | [NixOS Configuration](projects/nixos-config-en.md) | NixOS 主机配置与模块结构 |
 | [SkillForge](projects/skillforge.md) | | 多引擎 Agent 框架 |
-| ψ 语言设计（`~/world/psi`） | | wasm 原生的方法链语言（假想设计）：调用单原语、统一访问、标签模型、Json 与 Path、泛型与种类。文档已迁入项目仓库 |
+| [score：图即程序](projects/score.md) | | 图原生的编排语言：节点=操作、边=数据、run=日志；机制与策略分离、帧等待不阻塞、日志是地板 |
 | [知识库](projects/knowledge-base.md) | [Knowledge Base](projects/knowledge-base-en.md) | SurrealDB RAG 架构 |
 | [部署 CI](projects/deployment-ci.md) | | Helm 部署与 CI 数据配置 |
 | [RisingWave CDC](projects/risingwave-cdc.md) | | RisingWave CDC 方案 |
