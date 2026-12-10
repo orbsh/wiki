@@ -108,6 +108,7 @@
 | 文档 | English | 内容 |
 |:--|:--|:--|
 | [自动化 Skill 工作流](automation-skill-workflow.md) | [Automation Skill Workflow](automation-skill-workflow-en.md) | 浏览器操作→可复用 Hermes Skill 的逆向工程 |
+| [权限系统的设计](permission-system-design.md) | | **设计教程**：权限单位、组继承方向、数据源扩展与 fail-closed、版本失效、位图只做内部、管理面提权、名字对账、三态勾选与写子树 |
 | [NL2SQL 架构](nl2sql-architecture.md) | | OLTP 上做分析是架构设计错误：批判性分析 + 技能实现 |
 | [Nushell 介绍](nushell-introduction.md) | | Nushell 入门 |
 | [Loop 工程分析](loop-engineering-analysis.md) | [Loop Engineering Analysis](loop-engineering-analysis-en.md) | Loop 工程方法论框架 |

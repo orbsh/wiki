@@ -422,3 +422,4 @@ WS 用在两个有状态的位置。其一是 Prism 与客户端之间（用户�
 - **[Agent 记忆选型](agent-memory.md)**：记忆架构通用分析——Surface/Engine 两层、注入方式、外部开源方案对比。
 - **[Aura 架构](aura-architecture.md)**：引擎基座——场域模型、摊位语义、MQ 分解、多语言内嵌拓扑。
 - **[图谱化记忆](graph-memory.md)**：skill 涌现的概念设计——计算时机光谱、聚簇策略、权重系统。
+- **[权限系统的设计](permission-system-design.md)**：技能目录的按请求投影——权限单位、继承方向、fail-closed、版本失效、三态勾选。
