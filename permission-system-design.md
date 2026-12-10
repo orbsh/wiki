@@ -25,7 +25,7 @@
 - 子承父：团队成员获得部门的权限。多数权限框架的默认，管理上像政策下发。
 - 父含子：部门负责人获得下属团队的权限。管理上像汇总视图。
 
-选后者，因为问题问的是"谁能看到什么"，而看得全的人通常是上级。代价很直接：敏感技能会沿祖先链自动扩散。所以角色必须能携带显式的拒绝集（deny），并且拒绝优先于允许——位运算本身没有"拒绝优先"这个语义，优先级由策略给，不由集合运算给。
+选后者，因为问题问的是"谁能看到什么"，而看得全的人通常是上级。代价很直接：敏感技能会沿祖先链自动扩散。处理它的正确旋钮不是给角色加一个拒绝集，而是决定"这条授予是否参与向上聚合"——"不参与聚合"是单向的、原因明确的；写成拒绝集就把同一件事变成了第二种表示，还要再定一条优先级。细节在接口一节的「为什么没有 deny」。
 
 另一半是数据完整性：组树的环必须在加载期拒绝。运行时用 visited 集合兜住，只会让一条坏数据静默地算出一个错的闭包。
 
@@ -59,7 +59,7 @@ provider（目录）──filter hook──▶ policy（角色与继承）──
 
 位图还有一个隐性前提：一个进程级稳定的"名字 → 位"顺序。只要这个顺序不落库，前提就成立；一旦把掩码写进数据库、把顺序当成长期契约，它就从优化变成负债——技能改名等于权限整体错位。
 
-真要用，三条不变量要成文：所有掩码进边界先与全 1 归约；"拥有某个权限"和"拥有全部所需权限"是两种写法（单 bit 测试对超集测试），不能混用；拒绝是第二张掩码，在并集之后减。
+真要用，两条不变量要成文：所有掩码进边界先与全 1 归约；"拥有某个权限"和"拥有全部所需权限"是两种写法（单 bit 测试对超集测试），不能混用。权限只有允许集，也就没有优先级问题。
 
 ## 第六个取舍：过滤点放几个
 
@@ -102,75 +102,42 @@ provider 有多个出口：prompt 渲染、检索、读指令、读引用、执�
 
 ## 接口的数据约定
 
-前面讲的是为什么，这一节把几处"缝"的载荷写成契约：谁给什么、返回什么、缺了怎么办。只定形状不定失败语义的接口，实现方会各写一套。
+这一节只写数据形状：三级的实体与关系、表、判定式，以及编辑器与后端之间的载荷。前面几节的取舍在这里落成可实现的形状。
 
-### 策略缝
-
-```text
-事件  SkillFilterEvent { context, skills: [SkillSpec] }
-读取  user_id = context.user_id（匿名为空）
-返回  set[str] | None            # None = 不表态
-合并  以目录全部名字为起点，逐个与非 None 的结果取交集
-缺失  没有 handler 即不限制（宿主的默认语义）
-出错  异常向上抛，宿主据此判失败；权限扩展必须表现为"空集"
-```
-
-事件里带完整目录而不只是名字，是为了让策略能在同一次请求里做改名对账与告警；返回只给名字、不给掩码，理由在第五节。
-
-### 数据源缝
-
-排他 hook，取一次对象，之后按用户调对象方法：
+### 三级实体与关系
 
 ```text
-hook  rbac.source（exclusive）
-事件  { context }
-返回  RoleSource | None           # None = 没有数据源
+user        外部身份（登录侧给的 id）。权限库只存这个字符串，不存用户表
+role        (id, name)
+permission  技能名本身
 ```
-
-读侧：
 
 ```text
-name                              # 诊断用
-version() -> str                  # 每次写都必须变化
-snapshot() -> RoleSnapshot        # 不可变快照
-user_roles(user_id) -> UserAssignment
+user  ─held──▶ role
+group ─gheld─▶ role          # 用户与组都可以直接持有角色
+user  ─member▶ group         # 可选
+group ─parent▶ group         # 邻接表自引用；空 parent 即森林的根
 ```
 
-快照与赋值的形状：
+判定式：
 
 ```text
-RoleSnapshot   { version, roles: {id: Role}, graph: RoleGraph,
-                 group_roles: {group_id: frozenset[role_id]}, warnings }
-Role           { id, name, allow: frozenset[str], deny: frozenset[str] }
-UserAssignment { roles: frozenset[str], groups: frozenset[str] }
-RoleGraph      { 邻接表；subtree(group_id) 返回该组及其全部后代 }
+roles(u) = held(u) ∪ ⋃ gheld(g)   over g ∈ groups(u) 及其祖先或子树（方向由前面的取舍定）
+perm(u)  = ⋃ grant_(r)            over r ∈ roles(u)
+visible  = perm(u) ∩ 目录
 ```
 
-快照另带一张内部掩码表，那是策略的实现细节，不进契约。
+三条约定：
 
-写侧与管理面共用同一个对象：
+- 空集就是全部不可见：默认拒绝，不是"不限制"。
+- 组为空时并集为空，判定不变——**有没有组不是一个分支**，判定式里没有 `if has_group`。
+- 权限不建表。权限的集合由技能目录提供，库里只记"角色授予了哪些名字"；复制一张权限表等于在目录之外维护第二份真值，改名时两边对不上。
 
-```text
-create_role(name) -> role_id
-set_role_skills(role_id, skills, *, deny=False)
-assign_user_role(user_id, role_id)
-revoke_user_role(user_id, role_id)
-```
-
-三条语义约定：
-
-- `version()` 是唯一的失效信号：任何写都要让它变化，读侧只信它。
-- 快照不可变：重载是换一份引用，不是改旧的那份。
-- 坏数据的处理分两档：缺父、组持有不存在的角色——记进 `warnings` 继续；成环——整份快照拒绝，因为闭包算不出来，继续只会算出一个错的。
-
-### 存储表
-
-SQLite 的形状，其他后端同构：
+### 表
 
 ```sql
 CREATE TABLE role   (id TEXT PRIMARY KEY, name TEXT NOT NULL);
 CREATE TABLE grant_ (role_id TEXT NOT NULL, skill TEXT NOT NULL, PRIMARY KEY (role_id, skill));
-CREATE TABLE deny_  (role_id TEXT NOT NULL, skill TEXT NOT NULL, PRIMARY KEY (role_id, skill));
 CREATE TABLE grp    (id TEXT PRIMARY KEY, parent TEXT, name TEXT NOT NULL);
 CREATE TABLE member (group_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (group_id, user_id));
 CREATE TABLE held   (user_id TEXT NOT NULL, role_id TEXT NOT NULL, PRIMARY KEY (user_id, role_id));
@@ -178,44 +145,47 @@ CREATE TABLE gheld  (group_id TEXT NOT NULL, role_id TEXT NOT NULL, PRIMARY KEY 
 CREATE TABLE meta   (k TEXT PRIMARY KEY, v TEXT NOT NULL);   -- version
 ```
 
-约定：权限行存名字不存位；`parent` 为空即根；写事务里递增 `meta.version`。
+- `held` 与 `gheld` 是同一件事的两个来源，可以并存：一个人既有直接角色，也有经组拿到的角色。
+- `grant_` 的主键是 `(role_id, skill)`，同一角色重复授予是幂等的。
+- `grp` 一棵树或多棵树都成立；`parent` 为空就是根。
+- `meta.version` 是失效信号：写事务里递增，读侧只信它。
 
-### 树节点的 wire
+### 编辑器
 
-```text
-节点  { type: "tree", id, attrs, source, sink, children }
-attrs { selector, indent, guides, draggable, deletable, check, collapsed }
-行    列表槽里的节点，其 id 即路径（"a/b"）；同级顺序 = 列表顺序
-勾选  check 是行节点内的 JSON Pointer，例如 /bind/value/default
-```
+- 三个面：用户、角色、权限；组是第四个面，只在需要时出现。
+- 没有组时，编辑器只画"用户 ↔ 角色"和"角色 ↔ 权限"；有组时多一个"组 ↔ 角色/成员"，组树只改 `parent`。
+- 挂角色 = 加 `held` 或 `gheld` 行；勾权限 = 加删 `grant_` 行；拖动组节点 = 改 `parent`。
+- 三种编辑器的空态是同一件事：表是空的，不是权限系统有一个"关闭"状态。
 
-三种上行，`id` 是树节点自身：
+### 编辑器的上行
+
+树形编辑器与后端之间的载荷：
 
 ```json
-{"op": "move",   "from": "a/b", "to": "a/c/b"}
-{"op": "delete", "path": "a/b"}
-{"op": "check",  "path": "a/b", "state": "T"}
+{"op": "move",   "from": "acme/old", "to": "acme/new/old"}
+{"op": "delete", "path": "acme/old"}
+{"op": "check",  "path": "acme/old", "state": "T"}
 ```
 
-约定：
+- 落在组树上：`move` 改 `parent`，`delete` 删组，`check` 写这条授予的状态。
+- 落在权限树上：`check` 就是给角色增删 `grant_` 行，`delete` 删这条授予。
+- 一次点击一条载荷，落在被点的那一行，子树由后端写；渲染器不持有数据。
+- `state` 只出现 F 与 T；H 是子树折叠出来的，不落库。
 
-- 一次点击一条 op；`state` 只出现 F 与 T，H 由子树折叠算出、不落库。
-- 上游收到 `check` 后把状态写到该路径的整棵子树；渲染器不改自己的数据。
-- 展开与折叠只在浏览器里，不上行；`collapsed` 只提供初始值。
-- 拖拽落点为空表示移到根；落进自己的子树是非法操作，渲染器直接丢弃。
+### 为什么没有 deny
 
-| 位置 | 载荷 | 缺失时 | 出错时 |
-|:--|:--|:--|:--|
-| 策略缝 filter | 上下文加目录，返回名字集 | 全可见（宿主语义） | 拒绝 |
-| 数据源缝 source | 空上下文，返回 RoleSource | 拒绝 | 拒绝并按退避重试 |
-| 树的上行 | 路径操作 JSON | 不适用 | 丢弃非法操作 |
+deny 想解决的问题是"选一个范围，再排除里面的特例"。在角色模型里这个需求通常已经不存在：范围就是角色，而角色可拆、可组合，"排除"就是用另一个组合表达，不需要第二张表。
 
-## 常见错误清单
+- 当范围是一个角色时：deny 与"没授予"是同一事实的两种表示。两个表示必然漂移，审阅权限时要看两处，紧急撤销时会忘掉藏在 deny 里的那一条。
+- 当范围是聚合结果（上级自动包含下级）时：角色可以拆，聚合结果不能拆。这时需要的是**这条授予是否参与向上聚合**（角色级或授予级的 scope），而不是 deny：`scope` 的原因单一（"这属于团队，不属于部门"）、语义单向（不向祖先传播），不需要和允许集定优先级；deny 则要把同一件事写成"禁止"，再为它定义覆盖规则。
+- 所以数据模型里只有允许集。真要挖洞，加 scope，不加 deny 表。
+
+## 常见错误清单## 常见错误清单
 
 - 权限扩展缺席或加载失败时，目录变成全可见（fail-open）。
 - hook 按实现命名（`xxx_sql`）而不是按缝命名（`xxx.source`），换后端就要改调用方。
 - 把掩码存进数据库。
-- 组继承方向没写清，或只有并集、没有拒绝出口。
+- 用 deny 表表达"没授予"：同一事实两种表示，必然漂移；要挖洞应该拆角色，或把授予标成不参与聚合。
 - 名字即身份，却没有改名对账。
 - 管理页只验登录，把提权面留在 UI 上。
 - 拿 strict 加载当安全网。
