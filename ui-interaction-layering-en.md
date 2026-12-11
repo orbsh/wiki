@@ -34,7 +34,7 @@ When *not* to layer:
 - A set of values meant to be compared: they must be visible at once.
 - Dangerous actions: never behind a hover.
 
-Three criteria decide whether a control can be layered: **discoverability** (hidden, can someone still tell it can be changed), **stability** (does revealing move what was already there — §3), **reachability** (can keyboard and outside integrations get to it — usually the command surface answers this; see §7).
+Three criteria decide whether a control can be layered: **discoverability** (hidden, can someone still tell it can be changed), **stability** (does revealing move what was already there — §3), **reachability** (can keyboard and outside integrations get to it — usually the command surface answers this; see §8).
 
 ### Touch: a gesture instead of hover
 
@@ -89,7 +89,18 @@ A control does not stand alone: it sits in a container, next to other entities, 
 
 One line: **a control deserves more space only if its content grows with that space.** If it does, expand; if not, fix the size and let it shrink when needed. mudra's setting page filling the row with a number slider was the counter-example: the slider's content does not grow with its track, so the extra space only pushed the value away and made fine adjustment harder to hit.
 
-## 6. Why it matters more now
+## 6. Aggregation: the expansion must include its trigger
+
+When an expansion appears, the region that triggered it belongs inside the region that can be operated. The test is hard: **draw the path from the trigger to the expansion; every pixel along it must belong to one of the two.**
+
+- **Menus connect**: a menu exists to be clicked, so the pointer's path necessarily passes through the trigger item. The menu must therefore be attached to it, or at least the strip between them must belong to one side. A few detached pixels belong to neither: the pointer entering that strip fires the trigger's leave event, and the menu is gone before the hand arrives.
+- **Tooltips separate**: the hint is drawn apart from its trigger, and both reasons hold. It has nothing to operate, so nobody needs to move the pointer into it; and if it were attached, "the pointer moved into the hint" would have no defined meaning — should it stay, what does a click on it do, is leaving it leaving? **Things you operate connect; things you only read separate.**
+- Not aggregating costs two things: the target is unclear (you cannot see which item this edit is about, and visual continuity is the target indication), and the operation is unreliable (the physical path above).
+- Two ways to fix it: remove the gap and draw the separation with a border and a shadow (it takes no room), or give the expansion a transparent bridge (a `::before` hovering over the distance) so the visual gap survives and the hit area stays continuous.
+- Instances: mudra's colour panel had `margin-top: 2px` and the pointer moving down from the swatch landed on the next row for that pixel, closing the panel; the header filter pill's menu used `top: calc(var(--cap-h) + 4px)`, and inside those 4px the pointer had already left the wrapper — the menu was gone by y=25 (pill bottom 22, menu top 28). The first lost its gap and separates with border and shadow; the second gained a 5px transparent bridge. Stepping the pointer one pixel at a time, both now go from trigger into expansion without breaking.
+- It is testable: sample `elementFromPoint` along the path, or move the pointer a pixel at a time and assert the expansion is still there.
+
+## 7. Why it matters more now
 
 Two ratios are growing at once:
 
@@ -98,7 +109,7 @@ Two ratios are growing at once:
 
 Conventional design was not always wrong: with few settings and simple controls, one shape overflowed very little, and the predictability of uniformity was worth more. The principle does not flip because of taste — it flips because **complexity crossed the point where uniformity stops paying**, and modern applications have crossed it.
 
-## 7. Interaction dimensions
+## 8. Interaction dimensions
 
 One capability, three ways in, by audience — rather than one layer's shape trying to serve them all:
 
@@ -110,14 +121,14 @@ The existence of the last two is what makes layering legitimate: **hiding the ed
 
 In one line: **hiding the edit shape is legitimate only when the same action has a scriptable equivalent.** The panel and the command line must be two entrances to one command surface, not two implementations — two implementations diverge, and after they diverge the hiding becomes a defect.
 
-## 8. Instances
+## 9. Instances
 
 - **fluxen's colour field**: at rest, a swatch and a literal; on entry, a panel with H/S/L/A sliders and a literal input. Reading takes a capsule's width, editing takes a float; the four sliders are themselves a composed control (§5).
 - **mudra's setting page** (`~/world/mudra`, panel `setting.rs`): twenty-eight config rows whose read shape is `name = value`; hovering raises a slider at a fixed width to the right of the number (the number does not move), a double-click swaps the number for an in-place box of the same font, and clicking the name pins the row; a colour row keeps its swatch and literal visible and floats a panel whose first line is a pasteable CSS literal. The colour is OKLCH plus alpha (L/C/H/A), and each slider's track is painted with that channel's own ramp — "where it is" and "what it would become" occupy the same pixels, which is this document's §5 rule at its smallest. A changed value is a saved value; there is no Save.
 - **Breath of the Wild's stamina wheel**: it appears only for actions that spend stamina — running, climbing, swimming, drawing a bow — and not while standing, walking or talking. A scarce resource looks like something that should always be visible, but when nothing is spending it the wheel informs no decision, so its presence is not a harmless reminder but noise; worse, it dilutes the signal — the wheel appearing no longer means "something is costing you right now". The same rule outside software: the cost happens locally, so the interface appears locally.
 - **Recorded failure**: the same page's first version spread every control out, added a type column and put a Save at the bottom. The read state looked like a form (frames ate the density) and the write state had no room (slider and number box crammed into a fixed row height): both goals lost at once. That is one shape for two states, demonstrated. The same page later gave the slider the whole row — the same mistake in a different place: a fixed-size control used as a dynamic one.
 
-## 9. Costs and boundaries
+## 10. Costs and boundaries
 
 - **Touch** has no hover: the write shape is entered by a press gesture instead (§2, "Touch: a gesture instead of hover"). Devices with neither a pointer nor touch (a remote, a keyboard-only terminal) are left with the command surface alone.
 - **Hiding needs teaching**: a first-time user does not know the row is editable. Cursor shape, a faint affordance in the value, and a grey line of help; "they will try it" is not a plan.
