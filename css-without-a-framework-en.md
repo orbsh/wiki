@@ -1,6 +1,6 @@
 # What a Framework Does, CSS Already Does
 
-> **Languages:** English · [中文](flex-ui-styling.md)
+> **Languages:** English · [中文](css-without-a-framework.md)
 >
 > Flex UI's styling layer: composition, zero build, no preprocessor, no CSS framework.
 

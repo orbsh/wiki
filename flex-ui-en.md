@@ -150,7 +150,7 @@ Open approaches (inventory, typetag trait object, macro DSL) each have structura
 - **Streaming buffer**: accumulating streaming text uses a chunked buffer (rather than pre-concatenation or lifetime references); each chunk appends in O(1) amortized, and envelopes can be discarded early.
 - **Component atomicity**: directly map standard HTML/SVG elements (Table, SVG), with no excessive semantic wrapping — LLMs are heavily trained on standard elements, so keeping them atomic ensures generation accuracy.
 - **Synchronous template engine**: lightweight text rendering is pure computation, no IO, microsecond-level, and needs no async offloading (async wrapping would instead add overhead).
-- **Style layer**: zero framework, CSS variables (oklch) + nesting + trait composition — like the component layer, a "closed vocabulary + determinism" (see [Flex UI styling](flex-ui-styling-en.md)).
+- **Style layer**: zero framework, CSS variables (oklch) + nesting + trait composition — like the component layer, a "closed vocabulary + determinism" (see [CSS without a framework](css-without-a-framework-en.md)).
 
 ## Design-Time vs Runtime
 

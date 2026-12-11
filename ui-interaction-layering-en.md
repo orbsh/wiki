@@ -141,4 +141,4 @@ In one line: **hiding the edit shape is legitimate only when the same action has
 ## Cross references
 
 - [Flex UI](flex-ui-en.md): UI as data, components driven by events — the framework layer. This document is about one control's two states: one idea at two scales, where that side decides a whole page's form from data and this side lets one value decide its own shape.
-- [Flex UI styling](flex-ui-styling-en.md): variables as protocol; the visual half of a control's shape lives on the style side.
+- [What a Framework Does, CSS Already Does](css-without-a-framework-en.md): variables as protocol; the visual half of a control's shape lives on the style side.
