@@ -167,6 +167,7 @@
 | [图形语法与 AI 可视化](grammar-of-graphics.md) | | 图形语法理论（Data→Scale→Aesthetics→Geom→Coord）+ AI 出图选型（Vega-Lite vs AntV F2 vs ApexCharts）|
 | [Qwen 到 MiMo 迁移](qwen-to-mimo-migration.md) | [Qwen to MiMo Migration](qwen-to-mimo-migration-en.md) | 模型迁移记录 |
 | [Neovim AI 规则](neovim-0.12-ai-rules.md) | | Neovim 0.12 AI 辅助规则 |
+| [扩展系统的四次重写](reflux-extension-case-study.md) | | 扩展机制的演化案例：每版形态、暴露问题的触发点、代价，七条可复用判据（源自 reflux，判据与语言/项目无关） |
 
 ## 工具文档
 
@@ -186,7 +187,6 @@
 | [Flex UI 的样式层](flex-ui-styling.md) | [Flex UI Styling](flex-ui-styling-en.md) | 组合即原则、变量作为 trait 媒介、零构建与十三个旋钮、暗黑/层序/组件/类型，以及为什么不用 Tailwind |
 | [界面交互分层](ui-interaction-layering.md) | [Interaction Layering](ui-interaction-layering-en.md) | 读形态与写形态分层：两态非对称、悬停/触屏手势进入、界面稳定性（扩展不移动原有内容）、修改是局部的（只在触碰处展开扩展区）、可组合（动态实体展开、静态组件固定、溢出归容器、组合成新控件）、聚合（扩展区含触发区，tooltip 例外）、涌现即分层（控件由值的性质决定）、交互维度（指针/键盘/命令面） |
 | [Fluxora 决策](projects/fluxora-decisions.md) | | Fluxora ADR |
-| [扩展系统的四次重写](projects/reflux-extension-case-study.md) | | reflux 扩展机制的演化：每版的形态、暴露问题的触发点、代价，七条可复用判据 |
 | [NixOS 配置](projects/nixos-config.md) | [NixOS Configuration](projects/nixos-config-en.md) | NixOS 主机配置与模块结构 |
 | [SkillForge](projects/skillforge.md) | | 多引擎 Agent 框架 |
 | [知识库](projects/knowledge-base.md) | [Knowledge Base](projects/knowledge-base-en.md) | SurrealDB RAG 架构 |
