@@ -186,6 +186,7 @@
 | [Flex UI 的 CSS 方案](flex-ui-css.md) | [Flex UI CSS](flex-ui-css-en.md) | 变量即协议 + Trait 组合：从 fluxora 分离的设计史、现代 CSS 的三个能力、与 Flex UI 的关系 |
 | [界面交互分层](ui-interaction-layering.md) | [Interaction Layering](ui-interaction-layering-en.md) | 读形态与写形态分层：两态非对称、悬停/触屏手势进入、界面稳定性（扩展不移动原有内容）、修改是局部的（只在触碰处展开扩展区）、可组合（动态实体展开、静态组件固定、溢出归容器、组合成新控件）、聚合（扩展区含触发区，tooltip 例外）、涌现即分层（控件由值的性质决定）、交互维度（指针/键盘/命令面） |
 | [Fluxora 决策](projects/fluxora-decisions.md) | | Fluxora ADR |
+| [扩展系统的四次重写](projects/reflux-extension-case-study.md) | | reflux 扩展机制的演化：每版的形态、暴露问题的触发点、代价，七条可复用判据 |
 | [NixOS 配置](projects/nixos-config.md) | [NixOS Configuration](projects/nixos-config-en.md) | NixOS 主机配置与模块结构 |
 | [SkillForge](projects/skillforge.md) | | 多引擎 Agent 框架 |
 | [知识库](projects/knowledge-base.md) | [Knowledge Base](projects/knowledge-base-en.md) | SurrealDB RAG 架构 |
