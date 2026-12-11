@@ -1,6 +1,8 @@
-# Flex UI 的样式层：组合、零构建、不用 CSS 框架
+# 框架该做的事，CSS 已经做了
 
 > **语言：** [English](flex-ui-styling-en.md) · 中文
+>
+> Flex UI 的样式层：组合、零构建，不需要预处理器，也不需要 CSS 框架。
 
 ## 定位
 
