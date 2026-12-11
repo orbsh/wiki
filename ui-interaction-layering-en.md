@@ -16,7 +16,12 @@ The asymmetry has a direction: **the editing side only gets more dimensions, nev
 
 ## 2. How to layer
 
-Layer by state, not by control:
+Layer by state, not by control. Two reasons, one about width and one about scope:
+
+- **Asymmetry**: the read shape needs less width than the write shape (§1). So the read state shows the value and only the write state shows the dimensions.
+- **Locality**: one edit touches one component. So an expansion opens on the component being touched, not on every component at once.
+
+Showing every expansion costs two things, and usually only one of them is named: visually it is chaos (a dozen sliders on screen at the same time), and logically it is wrong — the user wants to change **one value** and the interface answers "you can change everything". A mismatch between what is offered and what is meant is harder to fix than crowding, because it is a false claim about capability while crowding is merely hard to read.
 
 - **Read shape**: only the value — a number, a literal, a swatch. No border, no label, no type column. Reading is scanning, and frames are what scanning pays for.
 - **Write shape**: appears on entry (hover or click) in the read shape's own position, at the same height, so the page does not move. Extra dimensions expand vertically and float over the rows beneath rather than pushing them down — a list that reflows under the pointer is the most expensive thing you can ask of a person's patience.
@@ -58,9 +63,11 @@ The gesture and the pointer scheme are one principle shaped for two devices, not
 - Relation to layering: layering answers "what appears, and when"; stability answers "what happens to what was already there". They are independent — a control that does not layer at all (a tag's double-click editing) is bound by this one just the same.
 - It is testable: take `getBoundingClientRect()` before and after the transition; the original element's left/top/width/height must match item by item. An assertion, not a feeling.
 
-## 4. Emergence at the control level
+## 4. Emergence is layering, at the control scale
 
-Emergent design generally means: pages and branches are not enumerated in advance; form is generated from data and state. Control-level layering is the same principle at the smallest scale — **the control is not chosen by whoever wrote the page, it is decided by what the value is.** A bounded number gets a slider, a colour gets a palette, a string gets a text box, a boolean gets a switch.
+Emergence is not a second principle standing beside layering — **it is layering**: layering answers "when does an expansion appear", emergence answers "what does it look like and who decides". Together they are one rule: form follows state, state comes from the data, and no page arranges it in advance.
+
+At the control level: **the control is not chosen by whoever wrote the page, it is decided by what the value is.** A bounded number gets a slider, a colour gets a palette, a string gets a text box, a boolean gets a switch.
 
 Two consequences:
 
@@ -94,6 +101,7 @@ In one line: **hiding the edit shape is legitimate only when the same action has
 
 - **fluxen's colour field**: at rest, a swatch and a literal; on entry, a panel with H/S/L/A sliders and a literal input. Reading takes a capsule's width, editing takes a float.
 - **mudra's setting page** (`~/world/mudra`, panel `setting.rs`): twenty-eight config rows whose read shape is `name = value`; hover swaps in the control (slider plus number, text box, switch), clicking the name pins it; a colour row keeps its swatch and literal visible and floats a panel whose first line is a pasteable CSS literal. A changed value is a saved value; there is no Save.
+- **Breath of the Wild's stamina wheel**: it appears only for actions that spend stamina — running, climbing, swimming, drawing a bow — and not while standing, walking or talking. A scarce resource looks like something that should always be visible, but when nothing is spending it the wheel informs no decision, so its presence is not a harmless reminder but noise; worse, it dilutes the signal — the wheel appearing no longer means "something is costing you right now". The same rule outside software: the cost happens locally, so the interface appears locally.
 - **Recorded failure**: the same page's first version spread every control out, added a type column and put a Save at the bottom. The read state looked like a form (frames ate the density) and the write state had no room (slider and number box crammed into a fixed row height): both goals lost at once. That is one shape for two states, demonstrated.
 
 ## 8. Costs and boundaries
@@ -105,5 +113,5 @@ In one line: **hiding the edit shape is legitimate only when the same action has
 
 ## Cross references
 
-- [Flex UI](flex-ui-en.md): UI as data, components driven by events — the framework layer. This document is about one control's two states: the same idea at a different scale (form decided by data, not arranged by hand).
+- [Flex UI](flex-ui-en.md): UI as data, components driven by events — the framework layer. This document is about one control's two states: one idea at two scales, where that side decides a whole page's form from data and this side lets one value decide its own shape.
 - [Flex UI CSS](flex-ui-css-en.md): variables as protocol; the visual half of a control's shape lives on the style side.
