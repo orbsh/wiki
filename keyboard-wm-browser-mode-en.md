@@ -3,10 +3,10 @@
 > **Languages**: English (translation of the Chinese primary) · [中文](keyboard-wm-browser-mode.md)
 > **Status**: landed — tag forest and console (2026-09-05), Rust full-stack rewrite (decided 09-26 / landed 09-28–29, the Python tree is deleted), extension plane (event log + stdio resident host + intercept verdicts + Hook collection, 2026-10-01 to 10-13); not-yet-landed work in §10
 > **Trigger**: qutebrowser's modal IME pain → a browser usage mode that is non-modal, minimal UI, full keyboard, externally controllable
-> **Position**: from a keyboard UX tool to **information-flow refining** — the browser is the primary inflow of information
+> **Position**: from a keyboard UX tool to **information-flow refining** — the browser is the primary inflow of information; the test is **ingestion first**: opening a page writes a store row before it opens a window
 > **Upstream reference**: qutebrowser/qutebrowser#3444 (OPEN)
 > **Generic content-organization model**: see [the tag forest](tag-forest.md)
-> **Implementation details**: the command surface, data model, CDP mapping, protocol shapes and the verified ledger live in the mudra repo's `README.md` and `docs/` — this document only carries the why
+> **Implementation details**: the command surface, data model, CDP mapping, protocol shapes and the verified ledger live in the mudra repo's `README.md` and `docs/` — this document only carries the why; the two arguments above are argued in full in `docs/ADR-ingestion-first.md` and `docs/ADR-no-favorites.md` (both bilingual)
 
 ## 1. Position: information-flow refining
 
@@ -18,6 +18,24 @@ For most scenarios the browser is the primary inflow of information. This mode i
 - **Consume**: jump, open, export; later, body extraction, full-text search and machine summarization.
 
 The browser turns from "a tool for looking at web pages" into "an entry point that pre-sorts information for you". The premise is **external controllability**: only when every page can be listed, controlled and marked programmatically is classification and refining on top of it possible at all.
+
+### The bottleneck moved from reading to keeping
+
+A browser is built on the assumption that a person holds single-digit pages and reads them one at a time, slowly: a tab strip gives every page a sliver of screen, every page keeps a renderer alive, and there is no notion of a page that exists while nobody is looking at it. That was correct while the reader was the bottleneck. It is not any more — the inflow is orders of magnitude faster than consumption, and what a person does with it is not read but **keep**; a design that charges a process per kept page cannot keep anything. Two failures follow, same symptom, different source: memory (N pages × a renderer) and navigation (a tab strip is a spatial index with no ranking, unreadable past a dozen rows and unwalkable by a program).
+
+So the mode is **ingestion first**: **opening a page writes a store row first and opens a window second**. The page list is the primary object; a window is one way to look at it. Seven things follow:
+
+- **A page is a row before it is a window**: a url, a title, two rank nibbles, a few marks and timestamps. Ten thousand of those are a store; ten thousand windows are a dead machine — what a person may keep is bounded by disk, and windows open on demand and close freely.
+- **Closing is the norm; deleting is the exception**: `closed_at` and `deleted_at` are separate; closing keeps the id, the title, the picture, the marks and the tags, reopening brings the same row back under the same id. A store the reader is expected to grow must not make deletion the way to tidy up.
+- **A link can arrive as a row with no window**: `/collect`, and a lone `mudra <url>` (the shape `xdg-open` calls through `$BROWSER`), writes the row immediately and takes the title and the picture in the background. The reader asked to keep a link, not to leave what they were reading.
+- **Every row carries a picture**: recognizable without being opened, or a list of thousands is a list of favicons.
+- **The list is a query, not a layout**: recency, the two nibbles on the row, the rank axes on tags, the `read` / `done_at` / `pin_at` marks, the tag tree as the filter. It scales because how many rows are on screen is a rendering budget, not a property of the store. A pinned row's record is frozen — a page the reader has decided about must not be rewritten by every later visit.
+- **Machines can walk the list**: `/ai_pending`, `/ai_note`, hooks on page events, export under rules. A tab strip has no such surface; it exists to be looked at.
+- **Two trees, two questions**: tags answer "what is this", page rows answer "where did it come from" through `parent_id`. A kept page has both a subject and a history.
+
+The reading surface follows the same test — **measure the loss first, then add the affordance**. Paging keeps 20% of the previous screen and draws a band on the old boundary (a full-screen replacement loses "where was I"; one fifth of a screen is enough to recognize the last line); hints are drawn where the links are, not in a picker; the brief a script writes is a **temporary console** — produced when wanted, used once, dismissed, never indexed — and what survives is the markdown export (`m`), named by page id, with `M` back to the page it came from.
+
+The full argument is in the mudra repo, `docs/ADR-ingestion-first.md` (bilingual).
 
 What is wanted is **a browser usage mode, not a particular browser**: reproduce qutebrowser's "maximal webview, minimal UI" feel under a tiling WM, while being non-modal, full-keyboard, externally controllable, and consistent with the launcher workflow.
 
@@ -90,6 +108,8 @@ Pages are no longer organized under a single-owner session; they fall into a **t
 
 The four axes each answer one thing: where (situation), how important (score), how far along (state), about what (topic). Collapsing them into one field grows exceptions immediately — which is precisely why session was replaced.
 
+**A score is the bookmark; there is no favorites list.** "Bookmark this page" is, in a conventional browser, a bit (membership in a list); here it is a position on these axes. The bit is a projection of a multi-axis space onto one dimension, so the granularity is necessarily too coarse — five levels on three axes is 125 states the axes distinguish and the bit calls "saved" — and it throws away *why*, which is the only part a later reader needed: "read this again, whenever" (importance) and "act on this within the week" (urgency) wear the same row in a favorites list, and the list cannot tell which of them to answer. So there is no star, no favorites collection, no second notion of important: a dimension that is genuinely new becomes a new rank axis, one vocabulary extended by adding trees. What a folder uniquely offers — a hand-ordered list — is a view over rank and recency, not stored state. The `state` pipeline confirms it: a favorites list's "to-read" is just one state, on the same axis as the rest. Full argument: `docs/ADR-no-favorites.md` (bilingual).
+
 Isolation instances follow the tag's `isolated` flag: matching content runs in its own profile / cookie jar / process. Always-on content (IM, RSS) takes the pin shape — a dedicated instance kept running long-term, the equivalent of an "app slot".
 
 In terminology **tab → page**: this mode has no tab strip, one page is one window; calling it a "tab" would confuse the content concept with the container concept.
@@ -147,6 +167,8 @@ The full verified/pending ledger is the "Status & known issues" section of the m
 - **Title prefix + exclusion from generic switching**: switching with Alt+Tab is already the advantage; a prefix buys nothing.
 - **Two-layer switching**: a second in-browser switcher beside Alt+Tab is the legacy of the tab-strip model.
 - **Single-owner session**: page ownership is multi-axis; single ownership is only the four axes projected onto one.
+- **A favorites list / star bit** (`site_stars`, a `pinned` bit, a `/star` verb): ownership is not a bit — the bit is too coarse (125 states across three axes) and drops the *why*; a plain `starred` tag is cheaper and still a second notion of important beside the axes. A new dimension becomes a rank axis, not a flag (`docs/ADR-no-favorites.md`).
+- **Per-page affordances** (a favicon row, a close button per item, "last N" state): all assume a page count in the single digits; on a store of ten thousand rows they are the first things to die.
 - **Embedding an engine / a private runtime**: reproducing "drawing the tab strip inside the engine" means maintaining both the engine and a UI; an artifact that runs only in its own runtime is a demo, not a delivery format.
 - **Shrinking / hiding chrome UI over CDP**: outside CDP's capability; minimal UI can only come from `--app`.
 - **Extensions as a federation of network services**: several consumers mean maintaining a service registry; hosting turns it into a process-lifecycle problem.
