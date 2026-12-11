@@ -24,7 +24,7 @@ Layer by state, not by control. Two reasons, one about width and one about scope
 Showing every expansion costs two things, and usually only one of them is named: visually it is chaos (a dozen sliders on screen at the same time), and logically it is wrong — the user wants to change **one value** and the interface answers "you can change everything". A mismatch between what is offered and what is meant is harder to fix than crowding, because it is a false claim about capability while crowding is merely hard to read.
 
 - **Read shape**: only the value — a number, a literal, a swatch. No border, no label, no type column. Reading is scanning, and frames are what scanning pays for.
-- **Write shape**: appears on entry (hover or click) in the read shape's own position, at the same height, so the page does not move. Extra dimensions expand vertically and float over the rows beneath rather than pushing them down — a list that reflows under the pointer is the most expensive thing you can ask of a person's patience.
+- **Write shape**: appears on entry (hover or click) and never moves what the read shape already occupies (§3). A part that needs room expands beside the value — the slider grows to the right of the number; a part that replaces expands in place — double-clicking the number swaps in a box at the same left edge and font, gaining only an underline. Extra dimensions expand vertically and float over the rows beneath rather than pushing them down: a list that reflows under the pointer is the most expensive thing you can ask of a person's patience.
 - **Pin**: leaving the row does not retract the editor. A field that disappears halfway through typing is worse than no field.
 - **Write on change**: no Save button. A form that needs confirmation is a form that can sit there showing a value the browser is not using.
 
@@ -34,7 +34,7 @@ When *not* to layer:
 - A set of values meant to be compared: they must be visible at once.
 - Dangerous actions: never behind a hover.
 
-Three criteria decide whether a control can be layered: **discoverability** (hidden, can someone still tell it can be changed), **stability** (does revealing move what was already there — §3), **reachability** (can keyboard and outside integrations get to it — usually the command surface answers this; see §6).
+Three criteria decide whether a control can be layered: **discoverability** (hidden, can someone still tell it can be changed), **stability** (does revealing move what was already there — §3), **reachability** (can keyboard and outside integrations get to it — usually the command surface answers this; see §7).
 
 ### Touch: a gesture instead of hover
 
@@ -76,7 +76,20 @@ Two consequences:
 
 The second consequence carries a trade-off: **the control's type must not be shown separately.** A type column is for implementers; users read the control itself. A text box already says "this is text" — adding `str` is redundant. A swatch and sliders already say "this is a colour" — adding `color` is an admission that the control failed to say it.
 
-## 5. Why it matters more now
+## 5. Composability
+
+A control does not stand alone: it sits in a container, next to other entities, and it is itself combined into larger controls. This layer governs size and overflow, and size and overflow decide whether the layering above survives — one control that takes a row's width hands back all the density layering saved.
+
+- **Dynamic-size entities should expand**: containers, text, images — their content grows with the space, so withholding space means waste or truncation. An image that expands must keep its aspect ratio, or "filling the space" becomes distortion.
+- **Fixed-size components do not expand; they shrink within a range**: a number slider, a switch, a stepper carries a fixed amount of information. More space shows nothing more and only pushes its neighbours out. Each has a natural width, and shrinks to a floor when the container narrows.
+- **Overflow belongs to the container, not the content**: when it does not fit, the answer is for the container to absorb it (scroll, wrap, truncate plus a hint), not for every entity to shrink a little. Solving overflow at the entity level spreads the container's shortage across every control, and in the end none of them reads well.
+- **Composition is the next scale**: parts of the same kind combine into a new control, and the result is stronger than a stack.
+  - Putting the value on the slider's own track (fluxen's colour field): more information in the same area — one track carries both "where it is" and "what it is".
+  - Several sliders compose into a palette: four one-dimensional controls plus a swatch become a multi-dimensional input. Composition is not side-by-side placement; it is wiring their read and write faces into one chain — any channel's change writes the same value, and any reader sees the same result.
+
+One line: **a control deserves more space only if its content grows with that space.** If it does, expand; if not, fix the size and let it shrink when needed. mudra's setting page filling the row with a number slider was the counter-example: the slider's content does not grow with its track, so the extra space only pushed the value away and made fine adjustment harder to hit.
+
+## 6. Why it matters more now
 
 Two ratios are growing at once:
 
@@ -85,7 +98,7 @@ Two ratios are growing at once:
 
 Conventional design was not always wrong: with few settings and simple controls, one shape overflowed very little, and the predictability of uniformity was worth more. The principle does not flip because of taste — it flips because **complexity crossed the point where uniformity stops paying**, and modern applications have crossed it.
 
-## 6. Interaction dimensions
+## 7. Interaction dimensions
 
 One capability, three ways in, by audience — rather than one layer's shape trying to serve them all:
 
@@ -97,14 +110,14 @@ The existence of the last two is what makes layering legitimate: **hiding the ed
 
 In one line: **hiding the edit shape is legitimate only when the same action has a scriptable equivalent.** The panel and the command line must be two entrances to one command surface, not two implementations — two implementations diverge, and after they diverge the hiding becomes a defect.
 
-## 7. Instances
+## 8. Instances
 
-- **fluxen's colour field**: at rest, a swatch and a literal; on entry, a panel with H/S/L/A sliders and a literal input. Reading takes a capsule's width, editing takes a float.
-- **mudra's setting page** (`~/world/mudra`, panel `setting.rs`): twenty-eight config rows whose read shape is `name = value`; hover swaps in the control (slider plus number, text box, switch), clicking the name pins it; a colour row keeps its swatch and literal visible and floats a panel whose first line is a pasteable CSS literal. A changed value is a saved value; there is no Save.
+- **fluxen's colour field**: at rest, a swatch and a literal; on entry, a panel with H/S/L/A sliders and a literal input. Reading takes a capsule's width, editing takes a float; the four sliders are themselves a composed control (§5).
+- **mudra's setting page** (`~/world/mudra`, panel `setting.rs`): twenty-eight config rows whose read shape is `name = value`; hovering raises a slider at a fixed width to the right of the number (the number does not move), a double-click swaps the number for an in-place box of the same font, and clicking the name pins the row; a colour row keeps its swatch and literal visible and floats a panel whose first line is a pasteable CSS literal. A changed value is a saved value; there is no Save.
 - **Breath of the Wild's stamina wheel**: it appears only for actions that spend stamina — running, climbing, swimming, drawing a bow — and not while standing, walking or talking. A scarce resource looks like something that should always be visible, but when nothing is spending it the wheel informs no decision, so its presence is not a harmless reminder but noise; worse, it dilutes the signal — the wheel appearing no longer means "something is costing you right now". The same rule outside software: the cost happens locally, so the interface appears locally.
-- **Recorded failure**: the same page's first version spread every control out, added a type column and put a Save at the bottom. The read state looked like a form (frames ate the density) and the write state had no room (slider and number box crammed into a fixed row height): both goals lost at once. That is one shape for two states, demonstrated.
+- **Recorded failure**: the same page's first version spread every control out, added a type column and put a Save at the bottom. The read state looked like a form (frames ate the density) and the write state had no room (slider and number box crammed into a fixed row height): both goals lost at once. That is one shape for two states, demonstrated. The same page later gave the slider the whole row — the same mistake in a different place: a fixed-size control used as a dynamic one.
 
-## 8. Costs and boundaries
+## 9. Costs and boundaries
 
 - **Touch** has no hover: the write shape is entered by a press gesture instead (§2, "Touch: a gesture instead of hover"). Devices with neither a pointer nor touch (a remote, a keyboard-only terminal) are left with the command surface alone.
 - **Hiding needs teaching**: a first-time user does not know the row is editable. Cursor shape, a faint affordance in the value, and a grey line of help; "they will try it" is not a plan.
