@@ -29,7 +29,7 @@ When *not* to layer:
 - A set of values meant to be compared: they must be visible at once.
 - Dangerous actions: never behind a hover.
 
-Three criteria decide whether a control can be layered: **discoverability** (hidden, can someone still tell it can be changed), **stability** (does revealing move anything), **reachability** (can keyboard and outside integrations get to it — usually the command surface answers this; see §5).
+Three criteria decide whether a control can be layered: **discoverability** (hidden, can someone still tell it can be changed), **stability** (does revealing move what was already there — §3), **reachability** (can keyboard and outside integrations get to it — usually the command surface answers this; see §6).
 
 ### Touch: a gesture instead of hover
 
@@ -44,7 +44,21 @@ Touch has no hover, so the act of entering the write shape needs another represe
 
 The gesture and the pointer scheme are one principle shaped for two devices, not two designs: the read shape is the same, the write shape is the same (slider, palette, box), and only *how you enter* and *when it commits* follow the device.
 
-## 3. Emergence at the control level
+## 3. Interface stability: an expansion must not move what was there
+
+**When a state appears, the previous state has to stay put.** Entering the edit shape is an addition, not a re-layout: the new part grows right, down or outward, and nothing that already existed moves a single pixel.
+
+- Good case (fluxen's colour field): the header does not move when the panel opens — the swatch and the literal stay where they were and the panel unfolds below. Someone is looking at the swatch to judge the colour; the swatch moving voids that judgement.
+- Failure case (the same page before this rule): hovering raised a slider and the number jumped from the left edge to the right, because it had been placed inside an "slider left, number right" edit row. The number was already there; moving it makes the reader find it again. The current shape keeps the number where it was and grows the slider to its right.
+- The rule has three layers:
+  1. **Position and size do not change**: the original element keeps its left / top / width / height exactly; a new control neither takes its place nor pushes it.
+  2. **Appearance may change**: border, background, shadow, highlight colour. Double-clicking a tag to edit it keeps the frame and the glyphs in place while the border and background colours change — that is where stability ends and "nothing may change" begins.
+  3. **Hidden is not moved**: when an input replaces the read value, keep the value's space (`visibility: hidden`) rather than removing it from layout (`display: none`), or everything after it shifts left or up.
+- Why it matters: what stability protects is **attention**. Locating a value by saccade costs more than reading it, and a moved element voids the scan that was just done. The more often states change (hover, focus, expand, error), the more this costs.
+- Relation to layering: layering answers "what appears, and when"; stability answers "what happens to what was already there". They are independent — a control that does not layer at all (a tag's double-click editing) is bound by this one just the same.
+- It is testable: take `getBoundingClientRect()` before and after the transition; the original element's left/top/width/height must match item by item. An assertion, not a feeling.
+
+## 4. Emergence at the control level
 
 Emergent design generally means: pages and branches are not enumerated in advance; form is generated from data and state. Control-level layering is the same principle at the smallest scale — **the control is not chosen by whoever wrote the page, it is decided by what the value is.** A bounded number gets a slider, a colour gets a palette, a string gets a text box, a boolean gets a switch.
 
@@ -55,7 +69,7 @@ Two consequences:
 
 The second consequence carries a trade-off: **the control's type must not be shown separately.** A type column is for implementers; users read the control itself. A text box already says "this is text" — adding `str` is redundant. A swatch and sliders already say "this is a colour" — adding `color` is an admission that the control failed to say it.
 
-## 4. Why it matters more now
+## 5. Why it matters more now
 
 Two ratios are growing at once:
 
@@ -64,7 +78,7 @@ Two ratios are growing at once:
 
 Conventional design was not always wrong: with few settings and simple controls, one shape overflowed very little, and the predictability of uniformity was worth more. The principle does not flip because of taste — it flips because **complexity crossed the point where uniformity stops paying**, and modern applications have crossed it.
 
-## 5. Interaction dimensions
+## 6. Interaction dimensions
 
 One capability, three ways in, by audience — rather than one layer's shape trying to serve them all:
 
@@ -76,13 +90,13 @@ The existence of the last two is what makes layering legitimate: **hiding the ed
 
 In one line: **hiding the edit shape is legitimate only when the same action has a scriptable equivalent.** The panel and the command line must be two entrances to one command surface, not two implementations — two implementations diverge, and after they diverge the hiding becomes a defect.
 
-## 6. Instances
+## 7. Instances
 
 - **fluxen's colour field**: at rest, a swatch and a literal; on entry, a panel with H/S/L/A sliders and a literal input. Reading takes a capsule's width, editing takes a float.
 - **mudra's setting page** (`~/world/mudra`, panel `setting.rs`): twenty-eight config rows whose read shape is `name = value`; hover swaps in the control (slider plus number, text box, switch), clicking the name pins it; a colour row keeps its swatch and literal visible and floats a panel whose first line is a pasteable CSS literal. A changed value is a saved value; there is no Save.
 - **Recorded failure**: the same page's first version spread every control out, added a type column and put a Save at the bottom. The read state looked like a form (frames ate the density) and the write state had no room (slider and number box crammed into a fixed row height): both goals lost at once. That is one shape for two states, demonstrated.
 
-## 7. Costs and boundaries
+## 8. Costs and boundaries
 
 - **Touch** has no hover: the write shape is entered by a press gesture instead (§2, "Touch: a gesture instead of hover"). Devices with neither a pointer nor touch (a remote, a keyboard-only terminal) are left with the command surface alone.
 - **Hiding needs teaching**: a first-time user does not know the row is editable. Cursor shape, a faint affordance in the value, and a grey line of help; "they will try it" is not a plan.
