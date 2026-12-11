@@ -31,6 +31,19 @@ When *not* to layer:
 
 Three criteria decide whether a control can be layered: **discoverability** (hidden, can someone still tell it can be changed), **stability** (does revealing move anything), **reachability** (can keyboard and outside integrations get to it — usually the command surface answers this; see §5).
 
+### Touch: a gesture instead of hover
+
+Touch has no hover, so the act of entering the write shape needs another representation — the way in changes, the layering does not. **Press and hold** stands in for hover:
+
+- A finger down opens the input surface; sliding without lifting is the input; lifting commits. On a pointer device, hovering has already expressed "I mean this row", so write-on-change is safe. On touch, a press is the beginning of an action, not an intention, and acting on it immediately is dangerous — so the drag is a preview and the release is the commit. Not an inconsistency: the two devices have different **granularity of confirmation**, and a finger needs an explicit end.
+- One-dimensional values (a number): pressing anywhere on the row raises a slider; dragging horizontally sets the value. No need to hit a track a few pixels wide — where the finger lands is the origin. That is the large target touch gives for free; a pointer device has to hit the control because hover already narrowed the target from "the row" to "the control".
+- Multi-dimensional values (a colour): drag vertically to choose the dimension (H/S/L/A) and horizontally to set its value. The criterion is the **number of dimensions**: when they would take half the screen stacked, fold them into a two-dimensional gesture; with two or three, one-dimensional dragging plus an explicit switch is clearer, because "up/down means switch dimension" costs a lesson of its own.
+- **Occlusion is a constraint touch has and a pointer does not**: the float must avoid the touch point and expand **above** it. A finger covers what is below the contact, and that area is not sensed either (the sensor and the display share a layer, so a covered region cannot read a second finger's motion). Expending below the touch hands the readout and the slider to a place the user can neither see nor feel. Leave a short gap as well, or the readout sits under the fingertip.
+- Gestures collide with scrolling: the list scrolls, and "press, then drag" begins exactly like "press, then flick". A hold threshold (about a quarter second before the gesture takes over) or locking the row on press is required, or a scroll attempt edits a value.
+- Touch has no hover preview, so the read shape has to say it is interactive more plainly (an underline on the value, a small mark at the row's end); otherwise "you have to press to find out" is a cost charged on every value.
+
+The gesture and the pointer scheme are one principle shaped for two devices, not two designs: the read shape is the same, the write shape is the same (slider, palette, box), and only *how you enter* and *when it commits* follow the device.
+
 ## 3. Emergence at the control level
 
 Emergent design generally means: pages and branches are not enumerated in advance; form is generated from data and state. Control-level layering is the same principle at the smallest scale — **the control is not chosen by whoever wrote the page, it is decided by what the value is.** A bounded number gets a slider, a colour gets a palette, a string gets a text box, a boolean gets a switch.
@@ -71,7 +84,7 @@ In one line: **hiding the edit shape is legitimate only when the same action has
 
 ## 7. Costs and boundaries
 
-- On **touch and pointerless devices** hover does not exist: a click path is mandatory, or that layer belongs to the command surface.
+- **Touch** has no hover: the write shape is entered by a press gesture instead (§2, "Touch: a gesture instead of hover"). Devices with neither a pointer nor touch (a remote, a keyboard-only terminal) are left with the command surface alone.
 - **Hiding needs teaching**: a first-time user does not know the row is editable. Cursor shape, a faint affordance in the value, and a grey line of help; "they will try it" is not a plan.
 - **Long values truncate in the read shape**: a truncated read is a defect, not restraint — a hover title or a click-to-expand is required to read it whole.
 - **Not for tabular comparison**: data read column-wise (rankings, P&L, time series) belongs in a table, with editing on its own page. Flattening it into "one value per row, hover to edit" is the same failure in a different costume.
