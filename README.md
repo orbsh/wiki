@@ -147,7 +147,7 @@
 | [Linux 桌面工作流](linux-desktop-workflow.md) | | 外层最大化 + 内层平铺、Nushell + walker 数据流、niri 自组装体系与按件取用的 DE 组件（Dolphin） |
 | [Linux SSD 优化](linux-ssd-optimization.md) | | SSD 性能优化 |
 | [Debian 容器沙箱](debian-container-sandbox.md) | | 容器化沙箱方案 |
-| [P2P 网格对比](p2p-mesh-networking-comparison.md) | | P2P 网状网络方案对比 |
+| [P2P 网格对比](p2p-mesh-networking-comparison.md) | | 组网选型：NetBird 自托管（0.62+ 内建本地用户、SQLite 默认）为首选，EasyTier 淘汰 |
 | [身份认证架构](authentication-architecture.md) | | 认证的三根正交轴：协议（LDAP/OIDC/SAML/SCIM/FIDO2/Kerberos 各解决哪层）、令牌（三类令牌与 JWS/JWE 载体）、边界（验在哪里）；网关卸载鉴权 + Header 清洗 + 内网透传，以及令牌载体选型（JWT 为何不该用） |
 | [Gateway API 迁移](gateway-api-migration.md) | | Istio 到 Envoy HTTPRoute 迁移 |
 | [浏览器键盘模式](keyboard-wm-browser-mode.md) | | Niri + chromium --app + CDP 的全键盘浏览器模式：信息流精炼定位、tag 森林组织、mudra 底座 |

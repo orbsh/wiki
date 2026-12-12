@@ -175,7 +175,7 @@ SSH 证书（不是 SSH key）是另一个被低估的方案：CA 签发短期�
 | 文档 | 关联 |
 |:--|:--|
 | [权限系统的设计](permission-system-design.md) | 认证回答「能不能进来」，权限回答「进来以后看见什么」 |
-| [P2P 网格对比](p2p-mesh-networking-comparison.md) | 覆盖网络的产品选型与淘汰记录：EasyTier、NetBird 均已出局 |
+| [P2P 网格对比](p2p-mesh-networking-comparison.md) | 覆盖网络的产品选型：NetBird 自托管（0.62+ 内建本地用户与 SQLite 默认）为首选，EasyTier 已淘汰 |
 | [语言设计](modern-language-design.md) | 时机、集中、不重复：网关验一次，后端不重验 |
 | [架构选择](architecture-choices.md) | 网络级认证 > 应用级 RBAC；镜像仓库的零认证设计 |
 | [Harbor 批判](harbor-critique.md) | 应用级认证（OIDC/LDAP/Token）如何成为可用性瓶颈 |
