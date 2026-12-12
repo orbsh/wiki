@@ -91,8 +91,11 @@ If AI agents are expected to take part in operations and development, the infras
 3. **Operable** — all changes can be executed via the command line (`nh os switch`, `kubectl apply`)
 4. **Textual** — logs, config, and state are all text, not binary or GUI
 5. **Idempotent** — running the same command repeatedly gives the same result (a core property of NixOS)
+6. **Statically checkable** — complexity belongs in the compiler (types, layout, declarations), not in the runtime (optimizer, dynamic schema, implicit indexes); the more can be checked, the less AI has to guess
 
 **In one sentence**: infrastructure that AI can read, write, and verify is AI-friendly infrastructure.
+
+The first five items say where state goes; the sixth says where complexity goes, and they come from the same source. Declarative infrastructure is AI-friendly not only because it writes state down as text, but because it moves judgment to the side that can be checked statically — a compiler error is executable feedback, a runtime that "behaves worse than expected" is not. At the data layer the same criterion reads "the key layout goes into the type system"; the argument and its costs are in [KV Storage Engine](kv-storage-engine-en.md), "The Price of This Trade Moved".
 
 ## Real-World Scenario: Fork Maintenance Hell
 

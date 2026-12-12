@@ -235,6 +235,14 @@ The payoff is three items, one per cost: the read path is predictable (no black-
 
 In one sentence: SQL uses abstraction to cover the optimizer's competence boundary; a prefix scan publishes that boundary and hands the decision to the developer. Choosing the second road means admitting that automatic optimization is genuinely hard — and only after admitting it can a model deliver value where it actually excels (settling access patterns at modeling time) instead of promising what it cannot do.
 
+### The Price of This Trade Moved
+
+Of the three costs above, **flexibility** was never priced at a constant: it equals how much human work one layout change costs — coordination, a migration script, tests, debugging. The runtime abstraction tax, by contrast, is a constant payout, collected again on every generation of queries. The trade held for decades because the first price was high enough to make the second look cheap, not because abstraction was more correct.
+
+AI splits that price apart. Writing the migration, rebuilding the faces, re-laying-out old rows — all mechanical: given the declaration and the old layout, the code is derived, and the acceptance gate is the compiler and the type system, which will not miss a reader that forgot to migrate. What stays expensive is the I/O of moving the data itself. So "too costly to change, better let the library pick the path" stops being an argument, and the question returns to whether the access pattern should exist at all. The cost on the other side did not fall with it: how the optimizer picks a path, which index silently stopped being used, what distribution the parameter sniffing assumed — none of that has a static shape, and human and AI fail at the same place, with AI failing worse because its only instrument is guessing. The collapse in price hit one side only. That is the mechanism behind the reversal, not a taste for static things.
+
+One boundary, stated plainly: what got cheap is writing and verifying a change, not the change itself. Data already on disk still moves; backfills still cost I/O. Judgment therefore still lands at modeling time — only now the reason to refuse a new access dimension has to be that it should not exist, not that it cannot be afforded.
+
 ### Composite Key Encoding: Redis Data Structures → KV
 
 A pure KV engine has no Hash, ZSET, or other primitives. Every data structure the frontend needs is uniformly simulated via key encoding + prefix/range scans (the table below gives the generic mapping using Redis data structures as reference):

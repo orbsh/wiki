@@ -42,6 +42,8 @@ The caller does two things: append the operation's prompt after the span and run
 
 The criterion is where the inputs live, not who is responsible: coverage, the cursor clock and the cut are exact values the storage layer already has, while a plugin hung on "before the request" receives a one-dimensional message array — it cannot see how far coverage reaches, cannot see the cache clock, and can only guess. That is why compression has to be coordinated on the reading side.
 
+The criterion is not specific to compression. Wherever the inputs a decision needs are split across two places and the executor holds only a copy, the verdict belongs to the side that holds the complete inputs, and it travels as data alongside the answer. The failure mode is easy to spot: a threshold constant, a heuristic parameter, or a "should I compress first?" question inside the executor. That is a criterion in the wrong place, not an implementation that needs polish.
+
 ## Mechanism two: two requests over one immutable prefix
 
 Once compression is decided, the cheap path is not a separate call with no cache but a fork from the same immutable prefix:
