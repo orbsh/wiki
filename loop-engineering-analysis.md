@@ -143,7 +143,7 @@ Harness 解决的是机械性修复本身（lint 报错修 lint，一次就够�
 
 用一个模型（或子 Agent）负责写，用另一个独立的模型（或子 Agent）负责验收。验收的那个**不能看到**写代码的那个的推理过程。
 
-为什么？模型给自己写的代码打分时"标准过低"——这是元认知缺失的直接体现（参见 [LLM 基础认知](llm-fundamentals.md) 5.3.5）。所有"看起来不错"的代码，在独立验收器面前大概率能挑出大量问题。Maker/Checker 分离不是架构偏好，是对 LLM 无元认知这一事实的工程适配。
+为什么？模型给自己写的代码打分时"标准过低"——这是元认知缺失的直接体现（参见 [LLM 基础认知](llm-fundamentals.md) 5.3.6）。所有"看起来不错"的代码，在独立验收器面前大概率能挑出大量问题。Maker/Checker 分离不是架构偏好，是对 LLM 无元认知这一事实的工程适配。
 
 ### 步骤四：避坑指南
 
@@ -365,7 +365,7 @@ Loop Engineering 作为方法论本身太简单——看到重复劳动就想到
 ## 交叉引用
 
 - **[知识库项目](projects/knowledge-base.md)**：skillforge 记忆系统设计
-- **[LLM 基础认知](llm-fundamentals.md)**：元认知缺失是 Maker/Checker 分离的根本原因（5.3.5）
+- **[LLM 基础认知](llm-fundamentals.md)**：元认知缺失是 Maker/Checker 分离的根本原因（5.3.6）
 - **[Karpathy 的 AI 编程方法论](karpathy-ai-coding-methodology.md)**：单次交互的质量闭环，与 Loop 的多次交互闭环互补
 - **[职场沟通](workplace-communication.md)**：IM vs 邮件范式、AI 主持人架构、沟通量与组织复杂度
 - **[反应式架构](flux-architecture.md)**：Loop 的"事件驱动优于轮询"（webhook vs cron）与反应式架构的核心命题同源——被动拉取 vs 主动推送，同一原则在基础设施层和 UI 层都成立。

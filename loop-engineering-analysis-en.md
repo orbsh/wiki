@@ -143,7 +143,7 @@ The single most important principle in the entire loop design: **the one who wri
 
 Use one model (or sub-agent) to do the writing, and another, independent model (or sub-agent) to do the acceptance. The one doing acceptance **must not see** the reasoning process of the one writing the code.
 
-Why? A model grading code it wrote itself uses "standards that are too low"—a direct manifestation of the lack of metacognition (see [LLM Fundamentals](llm-fundamentals-en.md) 5.3.5). Any code that "looks fine" will, in front of an independent checker, very likely have a large number of problems picked out of it. Maker/Checker separation is not an architectural preference; it is an engineering adaptation to the fact that LLMs have no metacognition.
+Why? A model grading code it wrote itself uses "standards that are too low"—a direct manifestation of the lack of metacognition (see [LLM Fundamentals](llm-fundamentals-en.md) 5.3.6). Any code that "looks fine" will, in front of an independent checker, very likely have a large number of problems picked out of it. Maker/Checker separation is not an architectural preference; it is an engineering adaptation to the fact that LLMs have no metacognition.
 
 ### Step 4: Pitfall Guide
 
@@ -365,7 +365,7 @@ Loop Engineering as a methodology is itself too simple—seeing repetitive labor
 ## Cross-References
 
 - **[Knowledge Base](projects/knowledge-base-en.md)**: skillforge memory system design
-- **[LLM Fundamentals](llm-fundamentals-en.md)**: the lack of metacognition is the root cause of Maker/Checker separation (5.3.5)
+- **[LLM Fundamentals](llm-fundamentals-en.md)**: the lack of metacognition is the root cause of Maker/Checker separation (5.3.6)
 - **[Karpathy AI Coding Methodology](karpathy-ai-coding-methodology-en.md)**: the quality closed loop of a single interaction, complementary to the multi-interaction closed loop of the Loop
 - **[Workplace Communication](workplace-communication-en.md)**: IM vs email paradigms, AI facilitator architecture, communication volume and organizational complexity
 - **[Flux Architecture](flux-architecture-en.md)**: the Loop's "event-driven beats polling" (webhook vs cron) is homologous with the core proposition of reactive architecture—passive pull vs active push, the same principle holding at both the infrastructure layer and the UI layer.

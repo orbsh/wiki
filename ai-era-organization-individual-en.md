@@ -212,6 +212,17 @@ AI's capability is normally distributed (see the three-layer limitations in [LLM
 
 The subject-object inversion principle in [AI Programming Optimism Critique](ai-programming-optimism-critique-en.md): if a person cannot judge the quality of AI's output, the subject-object relation inverts—it is not you using AI, it is AI using you. The most valuable ability of an individual is not "how many tech stacks you know" but **judgment**: the ability to judge whether AI's output is right or wrong, to judge which problems are worth digging into deeply, and to judge the trade-offs of architectural choices. [AI Era Business Models](ai-era-business-models-en.md) has already pointed out: the value anchor moves from the deliverable to judgment—execution is free, judgment is charged, trust earns a premium.
 
+### The Tenth Man: Standing Outside the Distribution
+
+The power-law tail has a ready-made name. The tenth man rule, as it is usually told: when ten people read the same intelligence and nine reach the same conclusion, the tenth must argue the opposite—assume the nine are wrong, and hunt for the gap, the exception, the worst case. Its two sources belong apart: Israeli military intelligence really does keep a unit whose job is to argue against the consensus (the Devil's Advocate Unit, *Ipcha Mistabra*, "the opposite is more likely"); the name "tenth man" comes from the novel and film *World War Z*. The name is borrowed; the division of labor is real.
+
+- **AI is the first nine**: it turns the mass of consensus into a usable frame, drives standardized processes to a solid 80, and pushes the marginal cost of high-frequency execution toward zero.
+- **The human is the tenth**: assumes one of those eighty points is wrong, assumes the consensus missed an exception, and decides whether the thing is worth doing at all—judgment, taste, direction, non-consensus ideas.
+
+This position is getting more expensive not because AI is getting dumber but because the supply structure changed: AI pushes the marginal cost of "mediocre consensus" toward zero, the supply of homogeneous output rises with it, and the relative price of difference rises too. It is the same axis as "execution is free, judgment is charged"—the value anchor moves from output to discrimination: someone who can point at where the twenty points are wrong is scarcer than someone who can produce the eighty.
+
+The power-law tail is, in distribution terms, outside the manifold (see [LLM Fundamentals](llm-fundamentals-en.md) 5.3.2). So the tenth man is not a moral role—not "you should have more courage to dissent," but "the point you stand on is not covered by the corpus."
+
 ### The Change in Assessment: From Production to Review
 
 The shift of humans to oversight and review is the general trend of the AI era. The most informative signal is one interview case: in the third round of an interview for a junior full-stack position at SAP, the candidate was asked to **write prompts for a large model + do a code review of a full-stack application**—the assessment method has shifted from "writing code" to "reviewing the code AI produces."

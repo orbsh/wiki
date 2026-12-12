@@ -280,7 +280,17 @@ J saying "the root cause is just that the model isn't smart enough" is a typical
 
 **Confirmation from Karpathy's methodology**: Karpathy does not try to make the LLM "clever" (J's direction); instead he uses structural constraints (documentation, closed loop, extreme minimalism) to fence the LLM's "statistical average" ability inside the range where it is good. Not raising the ceiling, but **controlling the floor**. For details see [Karpathy AI Coding Methodology](karpathy-ai-coding-methodology-en.md).
 
-### 5.3.2 Humans' Adaptive Allocation of Intellect
+### 5.3.2 The Shape of the Distribution: Three Sources
+
+5.3.1 described the shape; this section is about where the shape comes from. Three mechanisms each draw a boundary, and none of them moves just because the model gets bigger.
+
+- **A low-dimensional manifold**: real data has extremely high raw dimensionality, but the meaningful features concentrate on a narrow low-dimensional manifold inside it. What the model learns is the density on that manifold: where the data is dense it interpolates smoothly and its output is reliable; once a problem falls outside the manifold or into a sparse region (the low-frequency tail, a scenario with no precedent), it still returns the thing that most looks like the manifold—right in form, wrong in detail. Most hallucinations are not "misremembering" but "there is nothing outside the manifold to interpolate, and it must produce something."
+- **Probability maximization (mean reversion)**: output is drawn from the high-probability region, so batch production converges toward the center of the training distribution. With no human-added perturbation, the same kind of request gets a homogeneous answer; the "workmanlike" feel is this mechanism as experienced. Mode collapse in GANs is often invoked for the same phenomenon—different mechanism (there the generator collapses; here sampling favors the mode), same symptom: diversity is lost.
+- **Knowledge is dispersed (Hayek, 1945)**: the knowledge that matters is dispersed across concrete situations, local experience, and real-time feedback, and cannot be fully centralized into one set of parameters. The model learns only what has been written down and written down repeatedly; tacit knowledge (Polanyi, 1966, routinely conflated with Hayek's dispersed knowledge) is not in the corpus at all.
+
+The three together give one operational criterion: **where the task sits in the dense region, AI is cheap and reliable; where it sits in a sparse region, or demands uniqueness and originality, AI's output must be taken over by a human.** The shape of the distribution is the shape of the corpus—the "normal vs power law" of 5.3.1 is the statistical silhouette of this criterion.
+
+### 5.3.3 Humans' Adaptive Allocation of Intellect
 
 Behind the differences in distribution among the three kinds of "cleverness" lies an adaptive resource-allocation ability unique to humans:
 
@@ -296,7 +306,7 @@ The structural reason an LLM's cleverness follows a normal distribution: it has 
 
 **Practical meaning**: when humans use an LLM, the most important thing is not writing a better prompt, but **doing for the LLM the resource allocation it cannot do itself** — judging which problems are worth digging into, which can be passed through quickly, and when the LLM should stop for a human to check. Karpathy's "think → execute → verify" closed loop is essentially a human doing adaptive intellect allocation on the LLM's behalf.
 
-### 5.3.3 Fragmented Processing: AI's Comparative Advantage
+### 5.3.4 Fragmented Processing: AI's Comparative Advantage
 
 An LLM's ability to handle structured input is better than its handling of fragmented input — but that is compared with itself. Compared with humans, fragmented processing is actually AI's comparative advantage.
 
@@ -306,7 +316,7 @@ An LLM's own workflow is itself evidence: it submits the user's fragmented conve
 
 **Workplace meaning**: this explains why an AI host is most valuable in IM scenarios — IM is a hub of fragmented information, where human efficiency falls off a cliff while AI's efficiency decays relatively mildly. An AI host turning fragmented conversation into a structured summary is precisely exploiting this comparative advantage.
 
-### 5.3.4 Routing Models: Engineered Fake Metacognition
+### 5.3.5 Routing Models: Engineered Fake Metacognition
 
 MoE (Mixture of Experts) and routing models (such as Sakana Fugu) try to simulate metacognition by engineering means: use a small model to judge "which expert model this task should be handed to." This is effective in scenarios where the task type is known — on SWE-Bench Pro, a routed combination surpasses a monolithic model, proving that "allocating speed and cost in a cleverer way" is feasible.
 
@@ -323,7 +333,7 @@ The essence of a routing model is **optimization within a known range** — it c
 
 **What the SWE-Bench score means**: a routing + specialized model surpassing a monolithic model precisely confirms that the LLM's advantage lies in speed and cost, not in cleverness. Fugu is "allocating speed and cost in a cleverer way," not "making AI cleverer." It achieves better resource allocation within the normal-distribution range, but it remains powerless against power-law-tail problems (architecture decisions, product judgment).
 
-### 5.3.5 Metacognition and Free Will
+### 5.3.6 Metacognition and Free Will
 
 Metacognition is "awareness of one's own thinking process" — knowing what you are thinking, whether you are thinking correctly, and whether you should keep thinking. Free will is "making choices based on that awareness" — realizing that the current direction has a problem, and then choosing to change direction.
 
@@ -346,7 +356,7 @@ This is not something "the model isn't big enough" or "wasn't trained enough" ca
 
 **Is this an ultimate question or an engineering question**: if metacognition requires "a model of oneself," in theory one could train a model to model itself — but that falls into infinite recursion (who models the modeler?). Human metacognition may also not be a "model," but a by-product of consciousness. If consciousness is the precondition of metacognition, then metacognition is AI's ultimate wall — not a compute wall, not a data wall, but an **existential wall**.
 
-### 5.3.6 Metacognition and AI Expectations
+### 5.3.7 Metacognition and AI Expectations
 
 People with poor metacognitive ability often have unrealistic expectations of AI. The logic chain is simple: they cannot observe their own cognitive blind spots, so naturally they also cannot observe the AI's cognitive blind spots. They project their own limitations onto the AI — "what I cannot do, the AI should be able to do" — because they simply cannot see "cannot do" itself.
 
