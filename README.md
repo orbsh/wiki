@@ -148,7 +148,7 @@
 | [Linux SSD 优化](linux-ssd-optimization.md) | | SSD 性能优化 |
 | [Debian 容器沙箱](debian-container-sandbox.md) | | 容器化沙箱方案 |
 | [P2P 网格对比](p2p-mesh-networking-comparison.md) | | P2P 网状网络方案对比 |
-| [无状态认证选型](stateless-auth-selection.md) | | 无状态认证方案 |
+| [身份认证架构](authentication-architecture.md) | | 认证的三根正交轴：协议（LDAP/OIDC/SAML/SCIM/FIDO2/Kerberos 各解决哪层）、令牌（三类令牌与 JWS/JWE 载体）、边界（验在哪里）；网关卸载鉴权 + Header 清洗 + 内网透传，以及令牌载体选型（JWT 为何不该用） |
 | [Gateway API 迁移](gateway-api-migration.md) | | Istio 到 Envoy HTTPRoute 迁移 |
 | [浏览器键盘模式](keyboard-wm-browser-mode.md) | | Niri + chromium --app + CDP 的全键盘浏览器模式：信息流精炼定位、tag 森林组织、mudra 底座 |
 | [键盘键位重映射设计](keyboard-keymap-design.md) | [Keyboard Keymap Design](keyboard-keymap-design-en.md) | 修饰键重映射：evdev vs XKB、kanata 的取舍与配置 |
