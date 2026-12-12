@@ -18,7 +18,7 @@
 | **EasyTier** | 噪声握手 + 智能网格 | ⭐⭐⭐⭐⭐（针对国内网络饱和优化） | ⭐⭐⭐⭐（多端支持，配置简单） | ⭐（设备名拉黑即全部：无组织与身份模型、无集中 ACL、无审计） | ⭐⭐⭐⭐⭐（极轻量，单二进制文件/容器） | ❌ **淘汰**（设计未考虑企业与团队场景） |
 | **Tailscale 官方 + 国内自建 DERP** | 控端托管 + 自建中转 | ⭐⭐⭐⭐⭐（国内 STUN 协助打洞） | ⭐⭐⭐⭐⭐（应用商店直接下载，免折腾） | ⭐⭐⭐⭐⭐（官方网页后台一键 Remove） | ⭐⭐⭐⭐⭐（无需维护控制端，只需维护中转） | 🥈 **备选方案**（客户端体验最好） |
 | **Headscale** | Tailscale 开源轻量控端 | ⭐⭐⭐⭐（依赖自建 STUN/DERP） | ⭐⭐（移动端需要改包/特殊彩蛋，很繁琐） | ⭐⭐⭐⭐⭐（命令行一键 expire/delete） | ⭐⭐⭐⭐（单文件，比官方轻量，但有客户端成本） | ❌ **放弃**（移动端配置成本过高） |
-| **NetBird** | 中央控端 + 传统 Mesh | ⭐⭐⭐（国内复杂 NAT 穿透一般，本手册未实测） | ⭐⭐⭐⭐（全平台客户端支持） | ⭐⭐⭐⭐⭐（用户/组 + 零信任 ACL，审计与 SCIM 走商业许可） | ⭐⭐⭐⭐（0.62+：4-5 容器、约 1GB 内存、SQLite 默认、内建本地用户，不必再跑外部 IdP） | ✅ **首选**（唯一覆盖企业与团队场景的候选） |
+| **NetBird** | 中央控端 + 传统 Mesh | ⭐⭐⭐（国内复杂 NAT 穿透一般，本手册未实测） | ⭐⭐⭐⭐（全平台客户端支持） | ⭐⭐⭐⭐⭐（用户/组 + 零信任 ACL，审计与 SCIM 走商业许可） | ⭐⭐⭐⭐（0.62+：单容器 combined 形态，SQLite 默认，内建本地用户，不必跑外部 IdP） | ✅ **首选**（唯一覆盖企业与团队场景的候选） |
 | **Netmaker** | WireGuard 控端 | ⭐⭐⭐⭐（原生内核级转发） | ⭐⭐⭐（依赖 WireGuard 基础） | ⭐⭐⭐⭐（Web 后台可直接 Delete 节点） | ⭐⭐（开源版限制变多，私有化部署较繁琐） | ❌ **暂不考虑**（商业化收紧，维护成本高） |
 | **Nebula** | 证书制 + 灯塔寻址 | ⭐（国内对称 NAT 下基本无法打洞） | ⭐⭐（纯命令行，无图形化客户端） | ⭐⭐⭐（依赖 CRL 证书吊销列表或短效证书） | ⭐⭐⭐⭐（架构轻量，无 OIDC） | ❌ **放弃**（国内基本退化为中转） |
 
@@ -28,7 +28,8 @@
 
 早先放弃它的两条理由，在 v0.62 之后都不成立：
 
-- **不再需要外部 IdP**：v0.62 起 Management 内建本地用户管理，用户直接在 Dashboard 里建，不必再为了组网跑一套 Zitadel / Keycloak / Auth0。外部 OIDC（Google、Microsoft、Okta 等）变成可选项，而且可以同时挂多个。容器数从 7+ 降到 4-5，内存从 2-4GB 降到约 1GB。
+- **不再需要外部 IdP**：v0.62 起 Management 内建本地用户管理，用户直接在 Dashboard 里建，不必再为了组网跑一套 Zitadel / Keycloak / Auth0。外部 OIDC（Google、Microsoft、Okta 等）变成可选项，而且可以同时挂多个。内存从 2-4GB 降到约 1GB。
+- **整套服务本来就该是一个进程**：management、signal、relay、STUN 合并在同一个 combined 二进制里跑，官方默认安装脚本（getting-started.sh）给的就是单容器 + 单个 `config.yaml`；文档里 4-5 个容器（management / signal / relay / coturn 分开）是"older multi-container architecture"，只在需要按角色独立扩展或刻意拆开观察时才有意义。dashboard 是独立 SPA 镜像（nginx + Next.js 静态导出），塞进同一个容器的 nginx 即可，不必单独一个容器。也就是一台机器、一个容器、一个对外端口就够。
 - **不再需要外部数据库**：SQLite 是 Management 的默认存储引擎，零外部依赖、开箱即用；只有需要多实例与高可用时才换 PostgreSQL，两者之间有官方迁移路径（JSON 文件存储自 v0.28.0 起已移除）。
 - **它原本独有、别家没有的东西没变**：用户与组、零信任 ACL、设备审批。审计类能力（traffic events、事件流到 SIEM、SCIM 同步、EDR 集成）要 Enterprise 商业许可，自托管可以买；不带许可时这部分与 Tailscale 免费额度同档。
 
@@ -85,13 +86,14 @@ easytier-core --rpc-portal 127.0.0.1:15888 block-node --hostname "Emp-John-Lapto
 
 ### 首选：NetBird 自托管（内建身份 + SQLite）
 
-**部署形态**：单机 4-5 个容器（官方 combined 安装脚本），Management 默认用 SQLite，用户直接在 Dashboard 建，外部 IdP 只在需要 SSO 时接；对外放一个 relay 节点承担国内中转，客户端全平台从官方渠道安装。
+**部署形态**：单容器 —— 一个 `netbird-server` 进程承担 management / signal / relay / STUN 和内建 IdP，SQLite 落本地，用户直接在 Dashboard 建，外部 IdP 只在需要 SSO 时接；Dashboard 的静态导出由同容器的 nginx 在 :80 提供（Dashboard 上游是独立 SPA 镜像，静态文件搬进来即可，不必单开容器）。
 
 **为什么它同时满足两组诉求**：企业场景要的用户/组与零信任 ACL 是内建的，小团队怕的"为组网跑一套认证集群"在 0.62 之后没有了——这两条以前对立，现在不对立。
 
 **落地要注意**：
 
-- relay 要自建在国内节点上，客户端走它中转；打洞直连靠 STUN，成功率得在目标网络里实测，别照抄星星数。
+- relay 已经内建在同一个端口上（`rels://<host>:443`，与 management 复用），不需要另起中转进程；要注意的是打洞失败的流量全走它，纯中转带宽由这台机器承担，跨地域团队才需要额外部署独立 relay 节点。
+- 打洞直连靠 STUN，成功率得在目标网络里实测，别照抄星星数。
 - 单 Management 实例是单点。要高可用就上 PostgreSQL 加多副本，这笔成本按需发生，不是入场费。
 - 审计（traffic events）、SCIM 同步、事件流到 SIEM 属 Enterprise 许可，先确认是否需要再谈采购。
 - 设备与人的绑定来自 NetBird 自己的用户体系：离职时删用户或拉黑设备，有记录、可复盘，不再是手写一个明文设备名。
