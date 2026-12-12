@@ -46,7 +46,7 @@ OIDC 那套复杂交互与多方验签，是为**跨信任域与第三方委托*
 
 安全应当作为透明的底层基础设施存在，而不是侵入每一行业务代码：
 
-- **网络层准入与加密**：用覆盖网络（WireGuard 一类）取代裸奔的局域网，公网暴露面收极窄（只留 80/443），SSH 等管理端口全部收进覆盖网，节点间配严格 ACL。组网产品的具体选型见 [P2P 网格对比](p2p-mesh-networking-comparison.md)——那里 NetBird 因强绑 OIDC/Keycloak 且国内穿透差被放弃，但「管理面收进覆盖网、准入靠网络 ACL 而非应用层 RBAC」这个机制与产品无关。
+- **网络层准入与加密**：用覆盖网络（WireGuard 一类）取代裸奔的局域网，公网暴露面收极窄（只留 80/443），SSH 等管理端口全部收进覆盖网，节点间配严格 ACL。组网产品的具体选型与淘汰记录见 [P2P 网格对比](p2p-mesh-networking-comparison.md)；这里只取机制——管理面收进覆盖网、准入靠网络 ACL 而不是应用层 RBAC——它与选哪个产品无关。
 - **运维通道收口**：内部人员（含内鬼风险）的主要隐患来自维护通道，堡垒机集中管控操作审计与最小权限，比在应用层堆校验更切中要害。
 
 明确的非目标：封闭内网全链路部署 Service Mesh 侧车、服务间重复跑 OIDC 验签。它们把边际安全收益做得极低，把研发、运维与故障排查成本做得极高。
@@ -175,7 +175,7 @@ SSH 证书（不是 SSH key）是另一个被低估的方案：CA 签发短期�
 | 文档 | 关联 |
 |:--|:--|
 | [权限系统的设计](permission-system-design.md) | 认证回答「能不能进来」，权限回答「进来以后看见什么」 |
-| [P2P 网格对比](p2p-mesh-networking-comparison.md) | 覆盖网络的产品选型：NetBird / EasyTier / Tailscale |
+| [P2P 网格对比](p2p-mesh-networking-comparison.md) | 覆盖网络的产品选型与淘汰记录：EasyTier、NetBird 均已出局 |
 | [语言设计](modern-language-design.md) | 时机、集中、不重复：网关验一次，后端不重验 |
 | [架构选择](architecture-choices.md) | 网络级认证 > 应用级 RBAC；镜像仓库的零认证设计 |
 | [Harbor 批判](harbor-critique.md) | 应用级认证（OIDC/LDAP/Token）如何成为可用性瓶颈 |
