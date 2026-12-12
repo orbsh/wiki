@@ -95,6 +95,12 @@ Tailwind has no components. A tree with guide lines, a stepper, a switch, a nume
 
 The primitives here are the protocol's nouns. `.tree` draws its guides from `--depth`, `.stepper`, `.switch` and `.interval` are controls with structure, and `.tiles.cols` uses CSS subgrid: one track list declared once, so a header and every row line up without JavaScript measuring anything.
 
+## Spacing belongs to the container, not the row
+
+A container pads itself equally on all four sides: `.box` is `0.5rem`, a card is `--card-pad`. A row pads vertically only — `.tree-row` is `padding-block: 3px`, table cells are `padding: 0.4em 0` — because the horizontal side is the container's and the parent's business. A row that carries its own horizontal padding repeats the container's decision once per row: change the container's edge and every row has to follow, and each nesting level adds another number that has to agree. Indentation belongs to structure — `.tree` uses an empty spacer of width `--depth × --tree-indent` — not to a row's own margin.
+
+Margins are not for placing things. The space between siblings is the parent's `gap`, the space around content is the container's own `padding`, and `margin` is left to the prose flow (between paragraphs) — it does not appear in components. Layout goes straight through flex and grid as well: an extra container whose only job is spacing or alignment buys one more set of edges to maintain, where one declaration would do. Exceptions carry their reason — `.fg-host` zeroes its padding because the canvas measures its geometry against that box.
+
 ## Types where a bad value would otherwise leak
 
 An unregistered custom property accepts anything: `--depth: hgih` inherits as a string, `calc()` returns nonsense, `--leave-ms: 350` never transitions, and nothing complains.
