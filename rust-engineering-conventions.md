@@ -106,6 +106,13 @@
 - 性能结论要有 probe 而不是散文：大小、分配次数、drop 序、零成本各用一个单文件程序或计数 allocator 回答；std 的内部实现读 `rust-src` 的源码并按 `file:line` 引，同时说明版本。
 - 二进制体积判断要分清结构性成因与打包问题（大体积常来自泛型单态化与依赖闭包，官方 release 同样大）。
 
+## UI 构建：Builder 函数，不用 rsx／jsx
+
+- 组件一律用 Builder 函数搭（`div().class(..).child(..)`、`frame(..)`、`text(..)`），不用 `view!`／`jsx!` 这类类 HTML 的宏。三条理由：**表达能力受限**（属性、条件、迭代都得用宏自己的语法绕，表达式位置也受限，很快就得写辅助闭包）；**多一层处理过程**（宏展开成另一种结构再构建，出问题时读的是展开后的代码）；**IDE 支持容易出问题**（补全与跳转落在宏内部，类型错误在展开后的位置上报）。它唯一的优势是照顾传统前端的阅读习惯——这个项目没有那个读者。
+- 判据不是"能不能写"，而是"读谁"：Builder 调用就是普通 Rust 表达式，返回类型、参数名、迭代器组合都在类型系统里；rsx 把同一件事写进一段不认识的语言，再由宏翻译回来。
+- 一个组件需要条件分支或循环时，用 `if` / `map` / `collect` 直接拼 `Vec<AnyView>`——这是 Builder 形态唯一要付的成本，也是它换来的东西（普通控制流，不学第二套语法）。
+- 存量里的 `view!` 是待清偿项，按文件改，不混进别的主题提交。
+
 ## 适用范围与缺口
 
 - 已被工具证明的：restriction lint 在 Rust 仓普遍已 deny（aura、effector、fluxen、gravity、induction、krystallizer、mudra、okm、prism、schematic、warpgate 的 manifest 都带 `unwrap_used`）；okm 的 CI 同时跑 `cargo fmt --all -- --check` 与 `cargo test --workspace`。

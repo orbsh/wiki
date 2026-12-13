@@ -38,6 +38,7 @@ UI 不是"页面 + 脚本"，而是**一棵有类型的组件树（Accrete），
 - **静态子树**：`children: Option<Vec<Accrete>>` 声明式嵌套的**固定子节点树**，渲染时递归展开。（早期 fluxora 用 `sub:` 字段名，已退役；线格式只认 `children`。）对**容器**来说 `children` 就是这张图的**默认内容**，但两种槽的语义不同：`frame` 绑数据槽，槽空时读默认值；`tiles`／`tree` 绑列表槽，**首次渲染时把 `children` 铸成槽里的行**（先到的行接在后面），此后只有一张表——`append` 接在后面，`set` 整表接管。所以共享或动态的列表不写 `children`：它是真实存在的行，不是空态（fluxen ADR 0067）。
 - **列表项模板**：`item: Option<Vec<Accrete>>` 是列表型组件（Fold/Rack）的**候选模板集合**——配合 `selector` 对列表数据逐项选模板渲染；它**不是**列表数据本身（数据来自 `list` 注册表经 bind source），而是"给列表项挑选用哪个模板"。注意不要把它误当成"列表项"。
 - **人类可编辑的文本前端**：线格式是 JSON/CBOR，载体之外还有 KDL（真 v2 语法，面向布局推送）与 YAML（面向完整 Content 动作）。载体与本体分离——换载体不改变数据模型。
+- **组件用 Builder 函数构造**（`div().class(..).child(..)`、`frame(..)`、`text(..)`），不用 rsx／jsx 这类类 HTML 的宏。理由见 `rust-engineering-conventions.md`「UI 构建」：类 HTML 的表达能力受限、多一层宏处理、IDE 支持不稳，唯一的好处是照顾传统前端的阅读习惯，而这个项目没有那个读者。
 
 ### 递归节点树：渲染与实例化
 
