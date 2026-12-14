@@ -1,7 +1,7 @@
 # AI Programming Optimism: A Critique
 
 > **Languages:** [English](ai-programming-optimism-critique-en.md) (primary) · [中文](ai-programming-optimism-critique.md)
-> The real capability of AI programming is determined by "Knowledge Reachability", not by code generation ability. The current industry's optimistic expectations for AI programming are built on a systematic neglect of the three-fold knowledge predicament.
+> The real capability of AI programming is determined by two boundaries, not by code generation ability: knowledge reachability decides how close the first guess is, and the acceptance signal of the target decides whether it can correct itself. The industry's optimistic expectations are built on a systematic neglect of both the three-fold knowledge predicament and this measurability boundary.
 
 ---
 
@@ -99,6 +99,32 @@ When AI turns codified knowledge into a free, unlimited supply, scarcity reverse
 | The ability to be present in the physical world | Requires hands and body, interpersonal trust and connection |
 
 The common feature of these five capabilities: **the more something cannot be supplied by AI, the more it is the real source of value for humans in an organization.**
+
+### The Boundary Criterion: Where the Acceptance Signal Comes From
+
+The three-fold predicament is about whether knowledge can be reached. A separate boundary has nothing to do with the volume of knowledge: where does the acceptance signal for this task come from?
+
+With an external arbiter — a compiler, a test suite, a benchmark, an original work, a reproducible vulnerability — AI can iterate on itself. Trial and error is safe because the signal catches the error, and sparse regions get filled in step by step; AlphaGo surpassed humans at a game with explicit rules not by seeing more game records but because every move carried a win/loss signal.
+
+Without an external arbiter, it can only sample the high-probability region of its training distribution: correct in form, random in direction. No amount of extra knowledge rescues these tasks, because what is missing is not information but the ruler that says which path is right.
+
+So the boundary is not difficulty. Writing an operating system has textbooks, POSIX, and the hard signal of "does it boot" — for AI that is a routine task; reproducing Breath of the Wild from the original has the answer key — also routine. "Make the player feel it is fun", by contrast, has no test set; nobody can score it before it exists. That is the non-routine task.
+
+The criterion in one line: before starting, ask "what is the acceptance signal for this, and who can produce it". If it can be produced, hand the whole thing to AI and go as far as possible; if not, AI is only a diverger and the convergence stays with you. This is what "the ability to define problems" in the table means: defining a problem amounts to knowing which signal to watch.
+
+Relation to the three-fold predicament: reachability decides how close the first guess is, measurability decides whether it can correct itself. The former can be patched with RAG and context; the latter cannot — without an arbiter, all that gets added is more of the average.
+
+### Corollary: In Basic Software, Reimplementation Loses; Only a New Model Wins
+
+The collapse in implementation cost happens to everyone at once. Building a Linux from scratch with AI will not beat Linux: the incumbent uses the same AI, and it also has a longer baseline, real user feedback, ecosystem and compatibility costs already paid, and a large group of senior engineers reviewing. The comparison is not "my AI output vs their human output" but "my AI output vs their output multiplied by the same AI".
+
+Same-axis reimplementation is therefore a negative expectation in basic software. The only variable left is whether the model itself is new: nginx won on high concurrency not by writing more features but by changing the concurrency model; SQLite does not contest MySQL's enterprise features, it treats "a database is a library file" as its model. The interface can be carried over, the production model can be changed; what cannot happen is leaving both untouched and merely hoping to build it cheaper.
+
+Basic software evolves slowly, and that protects the innovator. A new paradigm in the application layer is copied within months; at the basic layer, an opponent who wants to follow your model must first pay off its own architectural debt, so it almost never happens. Slow evolution therefore carries two properties at once: copying the incumbent is pointless, and being copied is hard.
+
+Here "what not to do" acquires a concrete shape: do not chase feature parity. Parity means moving into the opponent's home and comparing details, where every added feature scores on his board; changing the model runs the other way — what gets cut is not legacy, it is a position.
+
+Applied to a concrete project: a new model used to be a team-scale threshold that only large companies could afford; once implementation cost collapses, the threshold moves to judgment and commitment, and AI supplies neither. The point of something like OKM relative to SQL is not that AI can write it faster, but that a different data model is now within one person's carrying capacity.
 
 ### The Subject-Object Reversal: Do You Use AI, or Does AI Use You
 

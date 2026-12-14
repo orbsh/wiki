@@ -72,7 +72,7 @@
 | [Dify 批判](dify-critique.md) | [Dify Critique](dify-critique-en.md) | AI 应用领域的 Harbor 复制品：低代码 vs AI 范式矛盾 |
 | [Harbor 批判](harbor-critique.md) | [Harbor Critique](harbor-critique-en.md) | 企业膨胀、CNCF 政治 vs 工程现实 |
 | [阿里云批判](aliyun-critique.md) | [Aliyun Critique](aliyun-critique-en.md) | 阿里云的架构与商业问题 |
-| [AI 编程乐观批判](ai-programming-optimism-critique.md) | [AI Programming Optimism Critique](ai-programming-optimism-critique-en.md) | AI 编程的能力边界 |
+| [AI 编程乐观批判](ai-programming-optimism-critique.md) | [AI Programming Optimism Critique](ai-programming-optimism-critique-en.md) | AI 编程的能力边界与基础软件竞争法则 |
 | [Vim 运动批判](vim-movement-critique.md) | [Vim Movement Logic Critique](vim-movement-critique-en.md) | Vim 运动模型的局限 |
 | [为什么不写注释](why-not-write-comments.md) | [Why You Shouldn't Write Comments](why-not-write-comments-en.md) | 代码注释的反主流观点 |
 
