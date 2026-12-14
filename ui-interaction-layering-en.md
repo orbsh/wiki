@@ -123,6 +123,16 @@ The existence of the last two is what makes layering legitimate: **hiding the ed
 
 In one line: **hiding the edit shape is legitimate only when the same action has a scriptable equivalent.** The panel and the command line must be two entrances to one command surface, not two implementations — two implementations diverge, and after they diverge the hiding becomes a defect.
 
+### The Novice Assumption: Cutting Depth Loses Users
+
+Contemporary UX carries an unwritten default: make the interface as simple as possible so it covers the largest population of low-skill users. Its opposite is just as common — once the feature set grows complex, the design gives up and stacks an ocean of menus. Both mistakes leave the same thing out of account — the depth of the operation space: one flattens it down to the first step, the other scatters it into a pile of unrelated entries.
+
+A user does not stay a novice forever. Software that only suits novices loses them as they mature: the judgment, shortcuts, and muscle memory they have accumulated find nowhere to land, and moving to a tool that can carry depth becomes a matter of time.
+
+So when the choice truly comes down to one or the other, choose the advanced user. The novice gain is one-off — it expires the moment it is learned; the advanced user's depth compounds, and the longer they use the tool the less they can do without it. Long-term survival rests on the latter, and Vim is the cleanest sample: a steep entry curve, and people who have used it for a decade and stayed.
+
+This does not contradict layering: layering lets both kinds of users share one interface — the read form for novices, the write form and the command surface for the practiced. This criterion governs the moment when layering does not hold and exactly one of the two can be served.
+
 ## 9. Instances
 
 - **fluxen's colour field**: at rest, a swatch and a literal; on entry, a panel with H/S/L/A sliders and a literal input. Reading takes a capsule's width, editing takes a float; the four sliders are themselves a composed control (§5).
