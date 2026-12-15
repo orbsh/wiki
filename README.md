@@ -95,6 +95,7 @@
 | [ECS 实体组件系统](entity-component-system.md) | [Entity-Component-System (ECS)](entity-component-system-en.md) | ECS 三层模型、数据驱动收益、网/树拓扑定位、Bevy 0.19 实践 |
 | [开放世界 ARPG：《星尘》架构与玩法](open-world-arpg-design.md) | | 《星尘》项目：四条开放轴与群岛拓扑、岛作为玩法原子与浅水/桥/填海、星尘经济与贸易、连通分量与合服、链只做资产登记、近程射击候选玩法、OKM 数据层 |
 | [游戏设计逻辑](game-design-logic.md) | | 武器形态三轴与命中率平方反比、地形与战术判据、通路与聚落形态、帧经济学、平衡三层工具、可组合性分层 |
+| [初学者假设](novice-assumption.md) | [The Novice Assumption](novice-assumption-en.md) | 傻瓜化与堆菜单同源（漏掉操作空间的深度）、度量与评审为何偏爱初学者、成熟用户为何流失、Vim/Rust/NixOS 的共同结构、为谁设计的判据，以及它在 UI／游戏／AI 与内容里的形态 |
 | [Go, Zig 与反智主义](go-zig-anti-intellectualism.md) | [Go, Zig and Anti-Intellectualism](go-zig-anti-intellectualism-en.md) | Go, Zig 与反智主义 |
 | [图即程序](graph-is-the-program.md) | | 以图为程序本体的编排语言：节点=操作、边=数据、run=日志；机制与策略分离、容器一件步、开放系统与封闭词表、日志是地板。score 的设计 |
 | [嵌入式脚本语言](embedded-script-languages.md) | [Embedded Script Language Selection](embedded-script-languages-en.md) | 嵌入式脚本语言选型 |
@@ -186,7 +187,7 @@
 | [Fluxora 架构](projects/fluxora-architecture.md) | [Fluxora Architecture](projects/fluxora-architecture-en.md) | AI-native UI 框架完整架构 |
 | [Flex UI](flex-ui.md) | [Flex UI](flex-ui-en.md) | 传输 UI 的事件驱动声明式框架：UI 作为数据结构、Accrete DSL、Bind 系统、封闭组件集的取舍 |
 | [框架该做的事，CSS 已经做了](css-without-a-framework.md) | [What a Framework Does, CSS Already Does](css-without-a-framework-en.md) | Flex UI 样式层：组合即原则、变量作为 trait 媒介、零构建与十三个旋钮、暗黑/层序/组件/类型，以及为什么不用 Tailwind |
-| [界面交互分层](ui-interaction-layering.md) | [Interaction Layering](ui-interaction-layering-en.md) | 读形态与写形态分层：两态非对称、悬停/触屏手势进入、界面稳定性（扩展不移动原有内容）、修改是局部的（只在触碰处展开扩展区）、可组合（动态实体展开、静态组件固定、溢出归容器、组合成新控件）、聚合（扩展区含触发区，tooltip 例外）、涌现即分层（控件由值的性质决定）、交互维度（指针/键盘/命令面）、初学者假设（广度与深度的取舍，选高阶用户） |
+| [界面交互分层](ui-interaction-layering.md) | [Interaction Layering](ui-interaction-layering-en.md) | 读形态与写形态分层：两态非对称、悬停/触屏手势进入、界面稳定性（扩展不移动原有内容）、修改是局部的（只在触碰处展开扩展区）、可组合（动态实体展开、静态组件固定、溢出归容器、组合成新控件）、聚合（扩展区含触发区，tooltip 例外）、涌现即分层（控件由值的性质决定）、交互维度（指针/键盘/命令面）、初学者假设（指针） |
 | [Fluxora 决策](projects/fluxora-decisions.md) | | Fluxora ADR |
 | [NixOS 配置](projects/nixos-config.md) | [NixOS Configuration](projects/nixos-config-en.md) | NixOS 主机配置与模块结构 |
 | [SkillForge](projects/skillforge.md) | | 多引擎 Agent 框架 |
