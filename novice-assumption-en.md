@@ -49,7 +49,19 @@ The either-or arises when layering fails: the novice's gain is one-off, the prac
 
 But the first answer is not either-or; it is layering: one piece of software gives novices the read form and practiced users the write form and the command surface. When layering holds, there is no trade-off to make; the precondition for hiding depth is that the same action has a scriptable equivalent.
 
-## VI. The Same Assumption Elsewhere
+## VI. Two Ends of Boredom: Beginner's Mind and Depth
+
+Boredom is not a user defect; it is the necessary result of insufficient depth in the experience. The same intensity repeated yields a diminishing response — the same mechanism the later section on AI and content finds at the limit of content.
+
+Zen Mind, Beginner's Mind puts the solution on the demand side. Shunryu Suzuki: in the beginner's mind there are many possibilities, in the expert's there are few; so recover the beginner's mind, feel it as a beginner, take every time as the first. The solution is real, but it runs on practice and will; it does not scale, and the user cannot be asked to do the product's work.
+
+A design is designed, so there is a second solution on the supply side: add depth to the same thing. The user grows an inch, the tool gives an inch — novelty no longer depends on the user recalling a beginner's mind but on the product keeping up with their growth.
+
+This connects to the criterion above: serving the advanced user is not abandoning the novice; it is making sure the product can grow with its users. A product that does not grow watches its users grow out of it.
+
+Adding depth is not adding features. Depth enlarges the composition space of the same verb — orthogonal dimensions, composable results, a longer learning curve; stacking entries only spreads the same layer wider. The test: does the new depth let an existing user grow a new way to play, rather than give a new user one more path to learn?
+
+## VII. The Same Assumption Elsewhere
 
 ### Interface
 
@@ -73,11 +85,11 @@ Breakthroughs are, at the moment they appear, always held by a minority. Once th
 
 AI does not know what "new" is. New is a departure from the present, which requires knowing what this audience is already tired of; the model has a corpus, not the present boredom.
 
-Consumer content has a limit. Novelty-seeking is habituation: repeated exposure to the same stimulus yields diminishing response, and only a larger dose or a new structure restores the original intensity. Short drama industrialises emotional response and sustains it by increasing the dose; the threshold rises and returns diminish — averaged content is not unsellable, it must keep escalating.
+Consumer content has a limit. Novelty-seeking is the same diminishing response from section VI, and once it reaches content there is only one move left — raise the dose. Short drama industrialises emotional response and sustains it by escalating; the threshold rises and returns diminish — averaged content is not unsellable, it must keep escalating.
 
 The human position is not "more imaginative" but able to choose, commit, and bear the consequence. Why choice has no gradient is in [AI Programming Optimism: A Critique](ai-programming-optimism-critique-en.md).
 
-## VII. What Not to Do
+## VIII. What Not to Do
 
 - Do not chase zero learning: learning cost can be moved earlier and layered, never eliminated. Products that claim to eliminate it have pushed the cost into the proficiency phase.
 - Do not chase feature parity: parity means competing on the opponent's home ground; depth is not feature count.
@@ -93,3 +105,4 @@ The human position is not "more imaginative" but able to choose, commit, and bea
 ## Revisions
 
 - 2026-12-14: created. Material from a conversation about UI interaction, game building mechanics, and AI statistical averaging; the "novice assumption" subsection previously in Interaction Layering §8 is now reduced to a pointer.
+- 2026-12-14: added the two ends of boredom — beginner's mind solves it on the demand side, depth on the supply side.
