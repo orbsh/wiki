@@ -142,6 +142,14 @@ To judge whether AI output is correct, you need to possess something AI does not
 
 > If you don't have the confidence that you are "smarter than AI", then why use AI at all — it's about the same as AI using you.
 
+### Asymmetric Gains: the Gap Widens at the Judgment Layer
+
+Lowering execution cost is not the same payoff for two people. For a novice, AI removes a step they were never good at — output gets faster, ability stays where it was. For an expert, the immediate change is time freed from low-level repetitive work, and that time is reinvested at higher leverage: framing the problem, seeing the architecture, reviewing, choosing among options. The former's output is one-off; the latter's compounds every round, so the gap widens. A tool is an amplifier, and how much it amplifies depends on how much is already in front of it.
+
+So "with AI I can reach expert level" is a category error: it mistakes the disappearance of the execution gap for the disappearance of the understanding gap. AI can write the code, draw the image, list ten options, but it cannot tell you which one is right — that layer has no free entrance.
+
+One boundary: on tasks with a clear acceptance signal and a single point of execution, the tool tends to lift lower performers more than higher performers, and the gap narrows at that layer. The gap widens at the judgment and integration layer — when there is no ready answer and you must define what "good" is yourself. The two layers are not the same pool.
+
 ---
 
 ## IV. Why the Industry Is So Optimistic — Misaligned Incentives
@@ -167,6 +175,12 @@ There is a strong technological faith in the industry: as long as a model is for
 ### 4.5 The Principal-Agent Problem
 
 The goals of model teams (fundraising/scoring/technical narrative) and the goals of developers (efficient brick-hauling) have fundamentally diverged. The present experience of frontline developers is sacrificed in exchange for capital favor and the advancement of a technical narrative.
+
+### 4.6 Harvesting Anxiety and Inflation in Both Directions
+
+The same product can be sold at once to two groups with opposite emotions: to professionals it stresses "learn it or be replaced"; to amateurs it stresses "zero background, professional-grade output". The former renews under anxiety, the latter subscribes under inflated confidence — opposite emotional directions, the same purchase. This also explains why two contradictory lines can circulate in the optimistic narrative at once — "AI will replace programmers" and "everyone can become a developer" are not a logical slip: each addresses a different group and triggers its own consumption motive.
+
+Both lines share one premise: presenting the collapse of execution cost as a collapse of understanding cost. The first hides the judgment threshold; the second exaggerates the speed of replacement.
 
 ---
 
