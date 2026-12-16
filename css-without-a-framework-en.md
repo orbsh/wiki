@@ -79,7 +79,7 @@ Tailwind's freedom is the product: hundreds of scales, a colour for every step. 
 - **Typography**: `--fg`/`--bg` (paired `light-dark()` endpoints by default), `--font-size`, `--font-family`, `--line-height`, `--indent`, `--pad` (whitespace).
 - **Decoration**: `--round`, `--input-round`, `--border-width`, `--border-style`, `--focus-width`, `--shadow-opacity`, `--blur`. Decoration reads colours from theme/typography; it never owns a colour literal.
 
-Everything else is derived: `--surface`, `--muted-fg`, `--wash`, `--ring`, `--ink`, `--gloss`, `--shadow-color`, `--shadow-ink`, `--pad-sm`/`--pad-md`/`--pad-wide` and the five type steps. A host overrides a handful of values and the rest follows; it never chooses a colour per component.
+Everything else is derived: `--surface`, `--muted-fg`, `--wash`, `--ring`, `--ink`, `--gloss`, `--shadow-color`, `--shadow-ink`, `--pad-sm`/`--pad-md` and the five type steps. A host overrides a handful of values and the rest follows; it never chooses a colour per component.
 
 The knobs are also a runtime API, not a build-time theme. A custom property can be written by script, so a host's settings page changes `--primary` while the page is running and every derived surface follows on the next frame — no rebuild, and the choice can be per device. A theme compiled into CSS can only change by rebuilding it.
 

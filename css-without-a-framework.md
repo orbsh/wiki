@@ -79,7 +79,7 @@ Tailwind 的自由度就是它的产品：成百上千个阶梯，每一步都�
 - **排版**：`--fg`/`--bg`（文字与背景端点，缺省成对 `light-dark()`）、`--font-size`、`--font-family`、`--line-height`、`--indent`、`--pad`（留白）。
 - **装饰**：`--round`、`--input-round`、`--border-width`、`--border-style`、`--focus-width`、`--shadow-opacity`、`--blur`。装饰只读主题/排版颜色，不自有颜色字面量。
 
-其余全部由它们推导：`--surface`、`--muted-fg`、`--wash`、`--ring`、`--ink`、`--gloss`、`--shadow-color`、`--shadow-ink`、`--pad-sm`/`--pad-md`/`--pad-wide` 与五个字号台阶。宿主覆写少数几个值，剩下的跟着变；它从不需要为某个组件单独挑颜色。
+其余全部由它们推导：`--surface`、`--muted-fg`、`--wash`、`--ring`、`--ink`、`--gloss`、`--shadow-color`、`--shadow-ink`、`--pad-sm`/`--pad-md` 与五个字号台阶。宿主覆写少数几个值，剩下的跟着变；它从不需要为某个组件单独挑颜色。
 
 这些旋钮同时是一套运行期 API，而不是构建期的主题。自定义属性可以由脚本写入，宿主的设置页能在页面运行时改 `--primary`，所有派生表面在下一帧跟着变——不需要重新编译，选择还能按设备存。编译进 CSS 的主题只能靠重建它来改。
 
