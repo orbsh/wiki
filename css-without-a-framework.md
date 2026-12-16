@@ -101,13 +101,17 @@ Tailwind 没有组件。带参考线的树、步进器、开关、刻度选择�
 
 这里的原语是协议的词。`.tree` 从 `--depth` 画出自己的参考线，`.stepper`、`.switch`、`.interval` 是自带结构的控件；`.tiles.cols` 用 CSS 子网格：一份轨道表声明一次，表头与每一行自动对齐，不需要 JavaScript 去量任何东西。
 
-## 间距是容器的，不是行的
-
 ## 间距是排版的，不是容器的
 
 全面禁用 `margin`。`padding` 只属于排版：文字、包裹成排版壳的图标+文字组合、输入框的文字编辑区；容器留白由 `--pad` 驱动（`.box`、`.is-card` 的缺省、`pad-sm/md/lg/wide` 都从它派生）。媒体节点（图片、图表、视频）单独存在时没有内边距，直接占满可用空间并保持宽高比；和文字同处一个壳时才共享文字的留白。`.fg-host` 把内边距归零，因为 canvas 的几何按这个盒子量。
 
 没有文字的布局只用布局原语：flex/grid 的 `gap` 管兄弟间距，居中用对齐，点击热区用最小尺寸，滚动条用 `scrollbar-gutter`。滚动容器为露出外阴影或焦点环所需的 inset 归“滚动”特质自己，不借排版的 padding；安全区 `env(safe-area-inset-*)` 归环境/视口特质；浮层偏移归定位（`inset`、`top: calc(100% + gap)`），不算间距。表格不在这套词汇里：fluxen 的 accrete 层已经删掉 table 一族，数据布局用 grid/tiles；需要无障碍表格内容时输出 Markdown，不做 HTML table。
+
+## style 是 unsafe
+
+给节点传 `style` 映射，等于在线协议里写 `unsafe`：它越过层序、令牌、主题与特质词汇，而且不能组合——下游没有任何类能继承或覆盖它。正常代码只组合类；缺一个特质就在 `core.css` 补一次（例如 `.span-all` 让网格项占满所有轨道），所有节点共用。生产端只写变体名，宿主把变体映射为类；`style` 一旦开口，这个圈定的词汇表就漏了。唯一保留的用法是类拼不出的运行期绑定（设置页色片按当前令牌写 `background: var(--<token>)`），并注释原因；写死几何值不是例外。
+
+这套词汇也决定 flex 与 grid 的分工。卡片墙直接用 grid：`display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); align-items: start`。宽度归轨道，各列等宽；窗口不够宽时轨道数减少，多出的卡片自动流到下一行，卡片本身不写 `width` 或 `flex-basis`。flex wrap 也能换行，但前提是每个子项自己声明 basis——当初给商品卡写 `flex: 0 0 180px; width: 180px` 就是因为走了 flex，结果宽度被冻住、按钮高度被拉伸成 39–127 px 不等。flex wrap 适合子项有固有尺寸的条带（标签、工具栏）；网格状卡片墙用 grid。
 
 ## 类型，让坏值无处可漏
 

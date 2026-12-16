@@ -101,13 +101,17 @@ Tailwind has no components. A tree with guide lines, a stepper, a switch, a nume
 
 The primitives here are the protocol's nouns. `.tree` draws its guides from `--depth`, `.stepper`, `.switch` and `.interval` are controls with structure, and `.tiles.cols` uses CSS subgrid: one track list declared once, so a header and every row line up without JavaScript measuring anything.
 
-## Spacing belongs to the container, not the row
-
 ## Whitespace belongs to typography
 
 `margin` is banned everywhere. `padding` is a typography trait only: text, an icon-plus-text composition wrapped as typography, and a field's editing area; container whitespace is driven by `--pad` (`.box`, the default of `.is-card`, and `pad-sm/md/lg/wide` all derive from it). A media node (image, chart, video) alone carries no padding and fills the available space while keeping its aspect ratio; beside text it shares the text wrapper's whitespace. `.fg-host` zeroes its padding because the canvas measures its geometry against that box.
 
 Layout without running text uses layout primitives only: `gap` under flex/grid for siblings, alignment for centring, minimum sizes for hit targets, `scrollbar-gutter` for the scrollbar. A scroll container's inset for revealing an outer shadow or focus ring belongs to the scroll trait, not to typographic padding; safe-area `env(safe-area-inset-*)` belongs to the environment/viewport trait; floating offsets are positioning (`inset`, `top: calc(100% + gap)`), not spacing. Tables are not in this vocabulary: fluxen's accrete layer deleted the table family, data layouts use grid/tiles, and an accessible table is emitted as Markdown, not an HTML table.
+
+## `style` is unsafe
+
+A node's `style` map is the wire's `unsafe` block: it bypasses layer order, tokens, the theme and the trait vocabulary, and it cannot compose — nothing downstream inherits or overrides it. Normal code composes classes; a missing trait is added once to `core.css` (for example `.span-all` lets a grid item claim every track) and every node reuses it. The producer names a variant, the host maps it to classes; once `style` is open, that closed vocabulary leaks. The only surviving use is a runtime binding no class can spell (a settings swatch writing `background: var(--<token>)` for whichever token it shows), with a comment saying why; a literal geometry value is not an exception.
+
+The same vocabulary decides flex against grid. A wall of cards is grid: `display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); align-items: start`. Tracks own the width, so columns stay equal; when the window narrows the track count drops and the extra card flows to the next row with no `width` or `flex-basis` on the card. Flex wrap wraps too, but only when each child states its own basis — which is why the product card carried `flex: 0 0 180px; width: 180px`, froze its width and let flex stretch the buttons to 39–127 px. Flex wrap is for strips whose children have intrinsic sizes (tags, toolbars); a card wall is grid.
 
 ## Types where a bad value would otherwise leak
 
