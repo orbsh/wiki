@@ -20,7 +20,7 @@ Composition is the contract, not a convenience. A host that wants squarer cards 
 
 Modern CSS is what makes a composed vocabulary safe. Native nesting scopes a trait to the container that gives it meaning: the six flex knobs (`ac`, `ai`, `as`, `jc`, `ji`, `js`) and the direction subclasses (`col`, `rev`, `wrap`) are written inside `:where(.flex)`, so they take effect only when the container is a flex container; `.grid` comes after `.flex`, so a container carrying both reads as a grid. A class that means nothing on its own is not a mistake — its meaning is the container it is nested in, not a rule the page has to remember.
 
-That is also why the utility names are suffix-shaped rather than semantic: `gap-md` is only a gap, `pad-md` is only padding, `text-md` is only a font size. One prefix per dimension, so two classes read as one statement instead of a guess.
+That is also why the utility names are suffix-shaped rather than semantic: `gap-md` is only a gap, `pad-y-md` is only vertical padding (`pad-x-*` is the other axis), `text-md` is only a font size. One prefix per dimension, so two classes read as one statement instead of a guess.
 
 ## Variables are the medium between traits
 
@@ -103,7 +103,7 @@ The primitives here are the protocol's nouns. `.tree` draws its guides from `--d
 
 ## Whitespace belongs to typography
 
-`margin` is banned everywhere. `padding` is a typography trait only: text, an icon-plus-text composition wrapped as typography, and a field's editing area; container whitespace is driven by `--pad` (`.box`, the default of `.is-card`, and `pad-sm/md/lg/wide` all derive from it). A media node (image, chart, video) alone carries no padding and fills the available space while keeping its aspect ratio; beside text it shares the text wrapper's whitespace. `.fg-host` zeroes its padding because the canvas measures its geometry against that box.
+`margin` is banned everywhere. `padding` is a typography trait only: text, an icon-plus-text composition wrapped as typography, and a field's editing area; container whitespace is driven by `--pad` (`.box`, the default of `.is-card`, and both axis families `pad-x-*` / `pad-y-*` derive from it; the page shell carries `pad-x-lg`, so the navigation bar itself has no padding and a link background runs the full header height). A media node (image, chart, video) alone carries no padding and fills the available space while keeping its aspect ratio; beside text it shares the text wrapper's whitespace. `.fg-host` zeroes its padding because the canvas measures its geometry against that box.
 
 Layout without running text uses layout primitives only: `gap` under flex/grid for siblings, alignment for centring, minimum sizes for hit targets, `scrollbar-gutter` for the scrollbar. A scroll container's inset for revealing an outer shadow or focus ring belongs to the scroll trait, not to typographic padding; safe-area `env(safe-area-inset-*)` belongs to the environment/viewport trait; floating offsets are positioning (`inset`, `top: calc(100% + gap)`), not spacing. Tables are not in this vocabulary: fluxen's accrete layer deleted the table family, data layouts use grid/tiles, and an accessible table is emitted as Markdown, not an HTML table.
 
