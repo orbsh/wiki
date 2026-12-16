@@ -27,19 +27,19 @@ That is also why the utility names are suffix-shaped rather than semantic: `gap-
 `ydncf` organises styling into orthogonal trait classes that pass values through variables and compose on the markup. Colour classes and visual classes are orthogonal:
 
 ```css
-.border { border: var(--border); }
+.border { border: var(--border-width) var(--border-style) var(--border-color); }
 
 .accent {
-  &.txt      { color: var(--accent); }
-  &.border   { --border-color: var(--accent); }  /* overwrite the variable */
-  &.shadow   { --shadow-color: var(--accent); }
-  &.highlight { &:hover { background-color: var(--accent); } }
+  &.text      { color: var(--accent); }
+  &.is-border { --border-color: var(--accent); }  /* overwrite the variable */
+  &.is-shadow { --shadow-color: var(--accent); }
+  &.is-highlight:hover { background-color: var(--accent); }
 }
 ```
 
-`.accent.border` is not two independent rules piling up: `.accent` overwrites `--border-color` through nesting, and `.border` consumes it via `border: var(--border)`. Variables are the medium between traits — colour classes write them, visual classes read them. The colour axis (accent/primary/secondary/warn/error) times the visual axis (txt/border/shadow/highlight) is a two-dimensional orthogonal space, composable in any combination.
+`.accent.is-border` is not two independent rules piling up: `.accent` overwrites `--border-color` through nesting, and `.border` consumes it via `border`. Variables are the medium between traits — colour classes write them, visual classes read them. The colour axis (accent/primary/secondary/warn/error) times the visual axis (text/is-border/is-shadow/is-highlight) is a two-dimensional orthogonal space, composable in any combination.
 
-Tokens are defined once at `:root`: `--fg`, `--bg`, `--round`, `--accent`, `--primary`, `--border-color`; the border is itself composed (`--border: var(--border-width) var(--border-style) var(--border-color)`). Colours are oklch (perceptually uniform) and use relative colour syntax to derive translucent variants from one base:
+Tokens are defined once at `:root`: theme colours, typography colours and decoration knobs; border consumers compose `--border-width`, `--border-style` and `--border-color` directly (`--border` shorthand was removed so a local `--border-color` reaches the edge). Colours are oklch (perceptually uniform) and use relative colour syntax to derive translucent variants from one base:
 
 ```css
 box-shadow: 0 0 0 var(--focus-width) oklch(from var(--shadow-color) l c h / calc(alpha - .2));
@@ -55,7 +55,7 @@ Tailwind's vocabulary is produced by a preprocessor: the build scans template st
 
 Zero build is only possible because the browser absorbed the jobs a build step and a runtime script used to do. Every feature below is here for one reason: to derive a value at runtime from a single source, instead of enumerating it at build time.
 
-Custom properties are the theming mechanism. A token is defined once and read everywhere; a preprocessor variable is substituted at build time, so a host could not override it afterwards. The thirteen knobs work because of this, not in spite of it.
+Custom properties are the theming mechanism. A token is defined once and read everywhere; a preprocessor variable is substituted at build time, so a host could not override it afterwards. The twenty-seven knobs work because of this, not in spite of it.
 
 `color-mix()` and `oklch(from …)` derive the rest from them: surfaces, the hover wash, shadows and focus rings are computed, not listed. A skin is a few values, not a palette.
 
@@ -69,11 +69,17 @@ The common thread: variables, nesting, colour functions, theme pairs — each wa
 
 That is the sharpest way to state the position. A framework that still needs a preprocessor is not evidence that CSS is insufficient — CSS grew the feature. It is evidence that the framework has not moved off its workaround; and where the workaround was never needed, it is the chooser's failure too. The failure is never CSS's.
 
-## Thirteen knobs, not a palette
+## Twenty-seven knobs in three blocks
 
 Tailwind's freedom is the product: hundreds of scales, a colour for every step. For a whitelabel host that freedom is a liability — taking over the skin means overriding a vocabulary rather than a variable, and the result drifts from the original instead of replacing it.
 
-`core.css` exposes thirteen options in `@layer options`: `--primary`, `--secondary`, `--accent`, `--warn`, `--error`, `--disabled`, `--font-family`, `--font-size`, `--round`, `--input-round`, `--border-width`, `--border-style`, `--focus-width`. Everything else is derived from them: surfaces, the hover wash, borders and shadows are computed with `oklch()` and `color-mix()`. A host overrides a handful of values and the rest follows; it never chooses a colour per component.
+`core.css` exposes twenty-seven options in the base section of `@layer semantic`, in three blocks:
+
+- **Theme** (thirteen colour roles): `--primary`/`--on-primary`, `--secondary`/`--on-secondary`, `--accent`/`--on-accent`, `--disabled`/`--on-disabled`, `--warn`/`--on-warn`, `--error`/`--on-error`, `--border-color`.
+- **Typography**: `--fg`/`--bg` (paired `light-dark()` endpoints by default), `--font-size`, `--font-family`, `--line-height`, `--indent`, `--pad` (whitespace).
+- **Decoration**: `--round`, `--input-round`, `--border-width`, `--border-style`, `--focus-width`, `--shadow-opacity`, `--blur`. Decoration reads colours from theme/typography; it never owns a colour literal.
+
+Everything else is derived: `--surface`, `--muted-fg`, `--wash`, `--ring`, `--ink`, `--gloss`, `--shadow-color`, `--shadow-ink`, `--pad-sm`/`--pad-md`/`--pad-wide` and the five type steps. A host overrides a handful of values and the rest follows; it never chooses a colour per component.
 
 The knobs are also a runtime API, not a build-time theme. A custom property can be written by script, so a host's settings page changes `--primary` while the page is running and every derived surface follows on the next frame — no rebuild, and the choice can be per device. A theme compiled into CSS can only change by rebuilding it.
 
@@ -85,7 +91,7 @@ Here `color-scheme: light dark` and `light-dark()` make each token a pair at the
 
 ## Layer order ends the specificity war
 
-Six layers, declared before the imports because order is decided by first appearance: `options` < `tokens` < `reset` < `components` < `utilities` < `custom`. A higher layer beats a lower one regardless of selector weight, so a utility needs no `!important` and no pile-up of classes to win.
+Five layers, declared before the imports because order is decided by first appearance: `semantic` < `reset` < `components` < `utilities` < `custom`. A higher layer beats a lower one regardless of selector weight, so a utility needs no `!important` and no pile-up of classes to win.
 
 Components are wrapped in `:where()`, so their specificity starts at zero. A host's `custom.css` overrides a component with a plain selector; it does not have to out-specify it.
 
@@ -97,15 +103,17 @@ The primitives here are the protocol's nouns. `.tree` draws its guides from `--d
 
 ## Spacing belongs to the container, not the row
 
-A container pads itself equally on all four sides: `.box` is `0.5rem`, a card is `--card-pad`. A row pads vertically only — `.tree-row` is `padding-block: 3px`, table cells are `padding: 0.4em 0` — because the horizontal side is the container's and the parent's business. A row that carries its own horizontal padding repeats the container's decision once per row: change the container's edge and every row has to follow, and each nesting level adds another number that has to agree. Indentation belongs to structure — `.tree` uses an empty spacer of width `--depth × --tree-indent` — not to a row's own margin.
+## Whitespace belongs to typography
 
-Margins are not for placing things. The space between siblings is the parent's `gap`, the space around content is the container's own `padding`, and `margin` is left to the prose flow (between paragraphs) — it does not appear in components. Layout goes straight through flex and grid as well: an extra container whose only job is spacing or alignment buys one more set of edges to maintain, where one declaration would do. "Container" here means a container in the semantic sense — a region, a list, a card, a column — not any CSS box. Controls and prose are out of scope: a control centres its content with its own padding, and the space between paragraphs is the flow's own rhythm. Those are typographic escapes and need no four-sided numbers, as long as they are not doing a container's job. Exceptions carry their reason — `.fg-host` zeroes its padding because the canvas measures its geometry against that box.
+`margin` is banned everywhere. `padding` is a typography trait only: text, an icon-plus-text composition wrapped as typography, and a field's editing area; container whitespace is driven by `--pad` (`.box`, the default of `.is-card`, and `pad-sm/md/lg/wide` all derive from it). A media node (image, chart, video) alone carries no padding and fills the available space while keeping its aspect ratio; beside text it shares the text wrapper's whitespace. `.fg-host` zeroes its padding because the canvas measures its geometry against that box.
+
+Layout without running text uses layout primitives only: `gap` under flex/grid for siblings, alignment for centring, minimum sizes for hit targets, `scrollbar-gutter` for the scrollbar. A scroll container's inset for revealing an outer shadow or focus ring belongs to the scroll trait, not to typographic padding; safe-area `env(safe-area-inset-*)` belongs to the environment/viewport trait; floating offsets are positioning (`inset`, `top: calc(100% + gap)`), not spacing. Tables are not in this vocabulary: fluxen's accrete layer deleted the table family, data layouts use grid/tiles, and an accessible table is emitted as Markdown, not an HTML table.
 
 ## Types where a bad value would otherwise leak
 
 An unregistered custom property accepts anything: `--depth: hgih` inherits as a string, `calc()` returns nonsense, `--leave-ms: 350` never transitions, and nothing complains.
 
-`@property` registers the typed singletons here — two `<integer>`, one `<time>`, one `<color>`, four `<length>`. A bad value is rejected at computed-value time and falls back to the initial value at the definition, instead of propagating down the tree meaning something else.
+`@property` registers the typed singletons here — two `<integer>`, one `<time>`, two `<color>`, seven `<length>`, two `<number>`. A bad value is rejected at computed-value time and falls back to the initial value at the definition, instead of propagating down the tree meaning something else.
 
 ## Relation to Flex UI
 

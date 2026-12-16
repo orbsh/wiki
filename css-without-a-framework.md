@@ -27,19 +27,19 @@
 `ydncf` 把样式组织成一组正交的 trait 类，通过变量作为传递媒介，在 HTML 上组合出具体形态。颜色类与视觉类正交组合：
 
 ```css
-.border { border: var(--border); }
+.border { border: var(--border-width) var(--border-style) var(--border-color); }
 
 .accent {
-  &.txt      { color: var(--accent); }
-  &.border   { --border-color: var(--accent); }  /* 覆写变量 */
-  &.shadow   { --shadow-color: var(--accent); }
-  &.highlight { &:hover { background-color: var(--accent); } }
+  &.text      { color: var(--accent); }
+  &.is-border { --border-color: var(--accent); }  /* 覆写变量 */
+  &.is-shadow { --shadow-color: var(--accent); }
+  &.is-highlight:hover { background-color: var(--accent); }
 }
 ```
 
-`.accent.border` 不是两条独立规则叠加，而是 `.accent` 内部通过嵌套把 `--border-color` 覆写成 accent 色，被 `.border` 的 `border: var(--border)` 消费。变量是 trait 之间的传递媒介——颜色类改写变量，视觉类读取变量。于是颜色轴（accent/primary/secondary/warn/error）× 视觉轴（txt/border/shadow/highlight）构成二维正交，组合任意。
+`.accent.is-border` 不是两条独立规则叠加，而是 `.accent` 内部通过嵌套把 `--border-color` 覆写成 accent 色，被 `.border` 的 `border` 消费。变量是 trait 之间的传递媒介——颜色类改写变量，视觉类读取变量。于是颜色轴（accent/primary/secondary/warn/error）× 视觉轴（text/is-border/is-shadow/is-highlight）构成二维正交，组合任意。
 
-令牌在 `:root` 定义一次：`--fg`、`--bg`、`--round`、`--accent`、`--primary`、`--border-color`，边框由组件变量组合（`--border: var(--border-width) var(--border-style) var(--border-color)`）。颜色全部用 oklch（可感知均匀），并支持相对颜色语法从单一基准色派生透明变体：
+令牌在 `:root` 定义一次：主题色、排版色与装饰旋钮；边框消费点直接拼 `--border-width`、`--border-style`、`--border-color`（`--border` 简写已删除，局部改 `--border-color` 才到得了边）。颜色全部用 oklch（可感知均匀），并支持相对颜色语法从单一基准色派生透明变体：
 
 ```css
 box-shadow: 0 0 0 var(--focus-width) oklch(from var(--shadow-color) l c h / calc(alpha - .2));
@@ -55,7 +55,7 @@ Tailwind 的词汇不是手写的，是由预处理器产出的：构建期扫�
 
 零构建能成立，是因为浏览器接手了构建步骤与运行期脚本原本要干的活。下面每一条都只为一件事：在运行期从单一来源推导出一个值，而不是在构建期把它枚举出来。
 
-自定义属性就是主题化机制。一个令牌定义一次、到处读取；预处理器变量在构建期就被替换掉，宿主事后无法覆盖。十三旋钮（见下节）靠的是这一点，而不是绕开它。
+自定义属性就是主题化机制。一个令牌定义一次、到处读取；预处理器变量在构建期就被替换掉，宿主事后无法覆盖。二十七旋钮（见下节）靠的是这一点，而不是绕开它。
 
 `color-mix()` 与 `oklch(from …)` 从这些令牌推导其余：表面色、悬停水波、阴影与焦点环是算出来的，不是列出来的。一份皮肤是几个值，不是一张调色板。
 
@@ -69,11 +69,17 @@ Tailwind 的词汇不是手写的，是由预处理器产出的：构建期扫�
 
 这也是这个立场最锋利的一句：一个仍然需要预处理器的框架，不能证明 CSS 不够用——CSS 已经长出了那个能力。它证明的是框架没有从自己的权宜手段里走出来；而在这个权宜手段本不需要的场合选了它，是使用者的判断。失败从来不在 CSS 这边。
 
-## 十三个旋钮，不是一张调色板
+## 二十七旋钮，分主题、排版、装饰三块
 
 Tailwind 的自由度就是它的产品：成百上千个阶梯，每一步都有一个颜色。对白标宿主来说，这份自由度是负担——接管皮肤意味着覆写一整套词汇，而不是几个变量；结果与原版漂移，而不是替换它。
 
-`core.css` 在 `@layer options` 里只暴露十三个选项：`--primary`、`--secondary`、`--accent`、`--warn`、`--error`、`--disabled`、`--font-family`、`--font-size`、`--round`、`--input-round`、`--border-width`、`--border-style`、`--focus-width`。其余全部由它们推导：表面色、悬停水波、边框与阴影都由 `oklch()` 与 `color-mix()` 算出来。宿主覆写少数几个值，剩下的跟着变；它从不需要为某个组件单独挑颜色。
+`core.css` 在 `@layer semantic` 的语义基础段里只暴露二十七个选项，分三块：
+
+- **主题**（十三个颜色角色）：`--primary`/`--on-primary`、`--secondary`/`--on-secondary`、`--accent`/`--on-accent`、`--disabled`/`--on-disabled`、`--warn`/`--on-warn`、`--error`/`--on-error`、`--border-color`。
+- **排版**：`--fg`/`--bg`（文字与背景端点，缺省成对 `light-dark()`）、`--font-size`、`--font-family`、`--line-height`、`--indent`、`--pad`（留白）。
+- **装饰**：`--round`、`--input-round`、`--border-width`、`--border-style`、`--focus-width`、`--shadow-opacity`、`--blur`。装饰只读主题/排版颜色，不自有颜色字面量。
+
+其余全部由它们推导：`--surface`、`--muted-fg`、`--wash`、`--ring`、`--ink`、`--gloss`、`--shadow-color`、`--shadow-ink`、`--pad-sm`/`--pad-md`/`--pad-wide` 与五个字号台阶。宿主覆写少数几个值，剩下的跟着变；它从不需要为某个组件单独挑颜色。
 
 这些旋钮同时是一套运行期 API，而不是构建期的主题。自定义属性可以由脚本写入，宿主的设置页能在页面运行时改 `--primary`，所有派生表面在下一帧跟着变——不需要重新编译，选择还能按设备存。编译进 CSS 的主题只能靠重建它来改。
 
@@ -85,7 +91,7 @@ Tailwind 的自由度就是它的产品：成百上千个阶梯，每一步都�
 
 ## 层的顺序终结优先级战争
 
-六个层，在 import 之前声明——顺序由首次出现决定：`options` < `tokens` < `reset` < `components` < `utilities` < `custom`。高层永远压过低层，与选择器权重无关；所以工具类不需要 `!important`，也不需要靠堆类名取胜。
+五个层，在 import 之前声明——顺序由首次出现决定：`semantic` < `reset` < `components` < `utilities` < `custom`。高层永远压过低层，与选择器权重无关；所以工具类不需要 `!important`，也不需要靠堆类名取胜。
 
 组件包在 `:where()` 里，初始权重为零。宿主的 `custom.css` 用一个普通选择器就能覆盖组件，不需要先去赢过它。
 
@@ -97,15 +103,17 @@ Tailwind 没有组件。带参考线的树、步进器、开关、刻度选择�
 
 ## 间距是容器的，不是行的
 
-容器给自己四边相等的内边距：`.box` 是 `0.5rem`，卡片是 `--card-pad`。行只给纵向——`.tree-row` 是 `padding-block: 3px`，表体单元格是 `padding: 0.4em 0`，横向归容器和父级管。一行自带横向内边距，等于每一行都在重复容器的决定：容器一侧的量要改，所有行都得跟着改，嵌套一层就多一份要对的数；而缩进本该由结构给出（`.tree` 用一个宽 `--depth × --tree-indent` 的空隔板），不该被行自己的边距吃掉。
+## 间距是排版的，不是容器的
 
-外边距不用来排位置。兄弟之间空多少是父级的 `gap`，内容四周留多少是容器自己的 `padding`；`margin` 只留给文档正文的流（段落之间），不出现在组件里。布局同样直接用 flex / grid：只为了给出间距或对齐再加一层容器，就多一份要维护的边距，而一行声明就够。这里说的"容器"是语义上的容器——一个区域、一段列表、一张卡、一列，不是 CSS 里的任意一个盒子。控件和正文排版不在规则内：控件靠自己的内边距把内容居中，段落之间的距离是流本身的节奏；这些是排版上的 escape，不必凑成四边相等，只要它们不是在做容器的活。例外要写明理由，例如 `.fg-host` 把内边距归零——canvas 的几何是按这个盒子量的。
+全面禁用 `margin`。`padding` 只属于排版：文字、包裹成排版壳的图标+文字组合、输入框的文字编辑区；容器留白由 `--pad` 驱动（`.box`、`.is-card` 的缺省、`pad-sm/md/lg/wide` 都从它派生）。媒体节点（图片、图表、视频）单独存在时没有内边距，直接占满可用空间并保持宽高比；和文字同处一个壳时才共享文字的留白。`.fg-host` 把内边距归零，因为 canvas 的几何按这个盒子量。
+
+没有文字的布局只用布局原语：flex/grid 的 `gap` 管兄弟间距，居中用对齐，点击热区用最小尺寸，滚动条用 `scrollbar-gutter`。滚动容器为露出外阴影或焦点环所需的 inset 归“滚动”特质自己，不借排版的 padding；安全区 `env(safe-area-inset-*)` 归环境/视口特质；浮层偏移归定位（`inset`、`top: calc(100% + gap)`），不算间距。表格不在这套词汇里：fluxen 的 accrete 层已经删掉 table 一族，数据布局用 grid/tiles；需要无障碍表格内容时输出 Markdown，不做 HTML table。
 
 ## 类型，让坏值无处可漏
 
 没有注册的自定义属性什么都收：`--depth: hgih` 会当作字符串继承，`calc()` 算出无意义的结果，`--leave-ms: 350` 永远不会有过渡，而且没有任何东西报警。
 
-这里用 `@property` 注册带类型的单值——两个 `<integer>`、一个 `<time>`、一个 `<color>`、四个 `<length>`。坏值在计算值阶段被拒绝，并在定义处回退到初始值，而不是带着另一层含义往下游的树里传。
+这里用 `@property` 注册带类型的单值——两个 `<integer>`、一个 `<time>`、两个 `<color>`、七个 `<length>`、两个 `<number>`。坏值在计算值阶段被拒绝，并在定义处回退到初始值，而不是带着另一层含义往下游的树里传。
 
 ## 与 Flex UI 的关系
 
