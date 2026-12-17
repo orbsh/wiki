@@ -94,7 +94,7 @@
 | [原型/快速开发迷思](prototype-myth.md) | [The Prototype / Rapid-Development Myth](prototype-myth-en.md) | 「先用 Python 验证再重写」的前提为何不成立：类型是契约，AI 改变类型成本 |
 | [ECS 实体组件系统](entity-component-system.md) | [Entity-Component-System (ECS)](entity-component-system-en.md) | ECS 三层模型、数据驱动收益、网/树拓扑定位、Bevy 0.19 实践 |
 | [开放世界 ARPG：《星尘》架构与玩法](open-world-arpg-design.md) | | 《星尘》项目：四条开放轴与群岛拓扑、岛作为玩法原子与浅水/桥/填海、星尘经济与贸易、连通分量与合服、链只做资产登记、近程射击候选玩法、OKM 数据层 |
-| [游戏设计逻辑](game-design-logic.md) | | 武器形态三轴与命中率平方反比、地形与战术判据、通路与聚落形态、帧经济学、平衡三层工具、可组合性分层、分层可扩展引擎与建模-玩法结合点（三组动词、锚点合同、几何求值） |
+| [游戏设计逻辑](game-design-logic.md) | | 武器形态三轴与命中率平方反比、地形与战术判据、通路与聚落形态、帧经济学、平衡三层工具、可组合性分层、分层可扩展引擎与参考驱动的增量建模（算子森林与四种根、求值、锚点合同、内核与工具现状） |
 | [初学者假设](novice-assumption.md) | [The Novice Assumption](novice-assumption-en.md) | 傻瓜化与堆菜单同源（漏掉操作空间的深度）、度量与评审为何偏爱初学者、成熟用户为何流失、Vim/Rust/NixOS 的共同结构、为谁设计的判据、倦怠的两端（初心是需求侧解法，加深是供给侧解法），以及它在 UI／游戏／AI 与内容里的形态 |
 | [Go, Zig 与反智主义](go-zig-anti-intellectualism.md) | [Go, Zig and Anti-Intellectualism](go-zig-anti-intellectualism-en.md) | Go, Zig 与反智主义 |
 | [图即程序](graph-is-the-program.md) | | 以图为程序本体的编排语言：节点=操作、边=数据、run=日志；机制与策略分离、容器一件步、开放系统与封闭词表、日志是地板。score 的设计 |
