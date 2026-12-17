@@ -55,7 +55,7 @@ Tailwind's vocabulary is produced by a preprocessor: the build scans template st
 
 Zero build is only possible because the browser absorbed the jobs a build step and a runtime script used to do. Every feature below is here for one reason: to derive a value at runtime from a single source, instead of enumerating it at build time.
 
-Custom properties are the theming mechanism. A token is defined once and read everywhere; a preprocessor variable is substituted at build time, so a host could not override it afterwards. The twenty-seven knobs work because of this, not in spite of it.
+Custom properties are the theming mechanism. A token is defined once and read everywhere; a preprocessor variable is substituted at build time, so a host could not override it afterwards. The twenty-nine knobs work because of this, not in spite of it.
 
 `color-mix()` and `oklch(from …)` derive the rest from them: surfaces, the hover wash, shadows and focus rings are computed, not listed. A skin is a few values, not a palette.
 
@@ -69,17 +69,18 @@ The common thread: variables, nesting, colour functions, theme pairs — each wa
 
 That is the sharpest way to state the position. A framework that still needs a preprocessor is not evidence that CSS is insufficient — CSS grew the feature. It is evidence that the framework has not moved off its workaround; and where the workaround was never needed, it is the chooser's failure too. The failure is never CSS's.
 
-## Twenty-seven knobs in three blocks
+## Twenty-nine knobs in four blocks
 
 Tailwind's freedom is the product: hundreds of scales, a colour for every step. For a whitelabel host that freedom is a liability — taking over the skin means overriding a vocabulary rather than a variable, and the result drifts from the original instead of replacing it.
 
-`core.css` exposes twenty-seven options in the base section of `@layer semantic`, in three blocks:
+`core.css` exposes twenty-nine options in the base section of `@layer semantic`, in four blocks:
 
 - **Theme** (thirteen colour roles): `--primary`/`--on-primary`, `--secondary`/`--on-secondary`, `--accent`/`--on-accent`, `--disabled`/`--on-disabled`, `--warn`/`--on-warn`, `--error`/`--on-error`, `--border-color`.
 - **Typography**: `--fg`/`--bg` (paired `light-dark()` endpoints by default), `--font-size`, `--font-family`, `--line-height`, `--indent`, `--pad` (whitespace).
 - **Decoration**: `--round`, `--input-round`, `--border-width`, `--border-style`, `--focus-width`, `--shadow-opacity`, `--blur`. Decoration reads colours from theme/typography; it never owns a colour literal.
+- **Motion**: `--motion-duration`, `--motion-easing` — default timing for the effect traits; `--motion-fast` / `--motion-slow` are derived from the duration.
 
-Everything else is derived: `--surface`, `--muted-fg`, `--wash`, `--ring`, `--ink`, `--gloss`, `--shadow-color`, `--shadow-ink`, `--pad-sm`/`--pad-md` and the five type steps. A host overrides a handful of values and the rest follows; it never chooses a colour per component.
+Everything else is derived: `--surface`, `--muted-fg`, `--wash`, `--ring`, `--ink`, `--gloss`, `--shadow-color`, `--shadow-ink`, `--pad-sm`/`--pad-md`, the five type steps and the two motion steps. A host overrides a handful of values and the rest follows; it never chooses a colour per component.
 
 The knobs are also a runtime API, not a build-time theme. A custom property can be written by script, so a host's settings page changes `--primary` while the page is running and every derived surface follows on the next frame — no rebuild, and the choice can be per device. A theme compiled into CSS can only change by rebuilding it.
 
