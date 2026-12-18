@@ -273,7 +273,7 @@ AI 的能力是正态分布（详见 [LLM 基础认知](llm-fundamentals.md) 三
 | [Agent 复利](agent-compound-interest.md) | 持久化与跨会话累积、数据主权——个人竞争力的复利路径 |
 | [AI 时代商业模式](ai-era-business-models.md) | 价值锚点从交付物到判断力、信任溢价——个人价值定位的商业映射 |
 | [AI 编程乐观主义批判](ai-programming-optimism-critique.md) | 主客翻转、不可替代的人类能力——判断力为何不可替代 |
-| [Karpathy 的 AI 编程方法论](karpathy-ai-coding-methodology.md) | 结构化约束、思考→执行→验证闭环——人机分工的实践范式 |
+| [AI 编程方法](ai-coding-methodology.md) | 结构化约束、思考→执行→验证闭环——人机分工的实践范式 |
 | [现代编程语言设计](modern-language-design.md) | 树形与网形拓扑——科层制是树形拓扑的组织投影，液态组织是流动网 |
 | [分布式协作拓扑](distributed-collaboration-topology.md) | 液态组织的协议层——well-known 冷引导、悬挂回查、联邦平台 |
 | [图谱化记忆](graph-memory.md) / [无状态 Agent 架构](stateless-agent-architecture.md) / [Aura 架构](aura-architecture.md) | SKILLs 软件形态的引擎落地——图谱涌现、turn 无状态、场域联邦 |

@@ -71,17 +71,9 @@ When a flaw is found in the original plan during execution, the correct move is 
 
 This step costs very little, but it intercepts a large number of overreaching actions like "I optimized it for you along the way." Plan review is the lowest-cost intervention available to a human — reading one line of a plan is far faster than reading a hundred lines of diff.
 
-### Distinguish Generation from Modification
-
-Generating new code and modifying existing code are completely different task types. Modification tasks have a higher error rate, because they require simultaneously understanding the existing context and making a correct change. Modification tasks call for stricter demands on planning and verification.
-
 ## Review Habits
 
-### Read the Diff, Not the Whole File
-
-After the AI finishes, read the diff — do not read the whole file from the start. The diff is the shortest expression of what the AI actually did — each changed line has a clear intent, making it an order of magnitude more efficient than reading the full text.
-
-Version control systems naturally support this review mode. git log + diff is the lowest-cost quality gate.
+Code-change review habits (reading the diff, distinguishing generation from modification) have moved to [AI Coding Methodology](ai-coding-methodology-en.md).
 
 ### Check the Quality of Background Maintenance
 

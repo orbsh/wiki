@@ -243,5 +243,5 @@ MCP server 是常驻服务，工程责任反而更重——运维、监控、进
 - **[AI Agent 选型](ai-agent-selection.md)**：CLI Agent + 外挂记忆的分层架构，记忆层独立于 Agent。Skill 用 Python 不是因为快，是因为 AI 改起来快。
 - **[Agent 复利](agent-compound-interest.md)**：工具主权在本地 = 复利归用户；协议绑定 = 平台锁定。Skill 直接复制目录 = 零迁移成本 = 复利不断裂。
 - **[agentmemory](agent-memory.md)**：记忆层走 MCP 的妥协方案，低频操作开销可接受。
-- **[Karpathy 的 AI 编程方法论](karpathy-ai-coding-methodology.md)**：SYSTEM.md / TODO.md 是 Skill 的雏形，文档驱动是对抗 LLM 无状态性的工程适配。
+- **[AI 编程方法](ai-coding-methodology.md)**：SYSTEM.md / TODO.md 是 Skill 的雏形，文档驱动是对抗 LLM 无状态性的工程适配。
 - **[graph-memory](graph-memory.md)**：涌现式 Skill——工具使用数据自然聚类为 Skill 边界；文件式 SKILL 是分发形态，规模管理靠涌现边界与检索，不靠人工划界。

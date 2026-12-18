@@ -127,7 +127,7 @@ LLM 对所有发言平等对待，但实际对话中不同发言的权重不同�
 |:---|:---|
 | [LLM 基础认知](llm-fundamentals.md) | 三种聪明、自适应分配、元认知缺失 |
 | [循环工程分析](loop-engineering-analysis.md) | AI 主持人 + Loop 执行的三层架构 |
-| [Karpathy 的 AI 编程方法论](karpathy-ai-coding-methodology.md) | 结构化思考 vs 快速倾倒、结构化约束 |
+| [AI 编程方法](ai-coding-methodology.md) | 结构化思考 vs 快速倾倒、结构化约束 |
 
 ## 参考
 

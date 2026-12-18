@@ -273,7 +273,7 @@ Experiments midway along the evolution also confirm the stubbornness of constrai
 | [Agent Compound Interest](agent-compound-interest-en.md) | Persistence and cross-session accumulation, data sovereignty—the compound-interest path of individual competitiveness |
 | [AI Era Business Models](ai-era-business-models-en.md) | The value anchor from deliverable to judgment, trust premium—the commercial mapping of the individual's value positioning |
 | [AI Programming Optimism Critique](ai-programming-optimism-critique-en.md) | Subject-object inversion, irreplaceable human abilities—why judgment is irreplaceable |
-| [Karpathy AI Coding Methodology](karpathy-ai-coding-methodology-en.md) | Structured constraints, the think→execute→validate loop—the practical paradigm of the human-machine division |
+| [AI Coding Methodology](ai-coding-methodology-en.md) | Structured constraints, the think→execute→validate loop—the practical paradigm of the human-machine division |
 | [Modern Language Design](modern-language-design-en.md) | Tree and network topologies—bureaucracy is the organizational projection of tree topology, the liquid organization is a fluid network |
 | [Distributed Collaboration Topology](distributed-collaboration-topology-en.md) | The protocol layer of the liquid organization—well-known cold bootstrapping, suspended query-back, federated platform |
 | [Graph Memory](graph-memory-en.md) / [Stateless Agent Architecture](stateless-agent-architecture-en.md) / [Aura Architecture](aura-architecture-en.md) | The engine implementation of the SKILLs software form—graph emergence, stateless turn, field federation |

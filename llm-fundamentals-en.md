@@ -278,7 +278,7 @@ J saying "the root cause is just that the model isn't smart enough" is a typical
 
 **The practical meaning of power law vs normal**: the world's most important problems (architecture decisions, product judgment, crisis handling) all lie in the power-law tail — the LLM is inevitably mediocre in these scenarios. But most of the world's work (writing code, organizing documents, format conversion) lies in the normal range — the LLM is extremely efficient in these scenarios. Recognizing this boundary is far more meaningful than pursuing "a smarter model."
 
-**Confirmation from Karpathy's methodology**: Karpathy does not try to make the LLM "clever" (J's direction); instead he uses structural constraints (documentation, closed loop, extreme minimalism) to fence the LLM's "statistical average" ability inside the range where it is good. Not raising the ceiling, but **controlling the floor**. For details see [Karpathy AI Coding Methodology](karpathy-ai-coding-methodology-en.md).
+**Confirmation from Karpathy's methodology**: Karpathy does not try to make the LLM "clever" (J's direction); instead he uses structural constraints (documentation, closed loop, extreme minimalism) to fence the LLM's "statistical average" ability inside the range where it is good. Not raising the ceiling, but **controlling the floor**. For details see the Karpathy chapter of [AI Coding Methodology](ai-coding-methodology-en.md).
 
 ### 5.3.2 The Shape of the Distribution: Three Sources
 
@@ -412,4 +412,4 @@ Troubleshooting avoids every one of the three limitations:
 | [AI Programming Optimism Critique](ai-programming-optimism-critique-en.md) | The triple knowledge dilemma, subject-object inversion, irreplaceable human abilities |
 | [LLM Hidden Behavior Patterns](llm-hidden-behavior-patterns-en.md) | Concrete applications of high-dimensional keyword matching (prompt techniques) |
 | [LLM Caching Destruction Patterns](llm-caching-destruction-patterns-en.md) | Prefix stability, how multi-model/multi-tool/routing aggregation breaks the cache |
-| [Karpathy AI Coding Methodology](karpathy-ai-coding-methodology-en.md) | Structural constraints fencing the LLM's capability range, extreme minimalism |
+| [AI Coding Methodology](ai-coding-methodology-en.md) | Structural constraints fencing the LLM's capability range, extreme minimalism |

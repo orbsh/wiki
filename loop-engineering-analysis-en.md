@@ -366,6 +366,6 @@ Loop Engineering as a methodology is itself too simple—seeing repetitive labor
 
 - **[Knowledge Base](projects/knowledge-base-en.md)**: skillforge memory system design
 - **[LLM Fundamentals](llm-fundamentals-en.md)**: the lack of metacognition is the root cause of Maker/Checker separation (5.3.6)
-- **[Karpathy AI Coding Methodology](karpathy-ai-coding-methodology-en.md)**: the quality closed loop of a single interaction, complementary to the multi-interaction closed loop of the Loop
+- **[AI Coding Methodology](ai-coding-methodology-en.md)**: the quality closed loop of a single interaction, complementary to the multi-interaction closed loop of the Loop
 - **[Workplace Communication](workplace-communication-en.md)**: IM vs email paradigms, AI facilitator architecture, communication volume and organizational complexity
 - **[Flux Architecture](flux-architecture-en.md)**: the Loop's "event-driven beats polling" (webhook vs cron) is homologous with the core proposition of reactive architecture—passive pull vs active push, the same principle holding at both the infrastructure layer and the UI layer.

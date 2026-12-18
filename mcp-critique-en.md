@@ -243,5 +243,5 @@ After a Skill starts, it has access to the full capabilities of its implementati
 - **[AI Agent Selection](ai-agent-selection.md)**: CLI Agent + externalized memory layered architecture, memory layer independent of Agent. Skill uses Python not because it's fast, because AI modifies it fast.
 - **[Agent Compound Interest](agent-compound-interest.md)**: Tool sovereignty local = compound interest to user; protocol binding = platform lock-in. Skill direct directory copy = zero migration cost = compound interest unbroken.
 - **[agentmemory](agent-memory.md)**: Memory layer via MCP compromise, low-frequency operation overhead acceptable.
-- **[Karpathy's AI Coding Methodology](karpathy-ai-coding-methodology.md)**: SYSTEM.md / TODO.md are Skill prototypes; document-driven is engineering adaptation against LLM statelessness.
+- **[AI Coding Methodology](ai-coding-methodology-en.md)**: SYSTEM.md / TODO.md are Skill prototypes; document-driven is engineering adaptation against LLM statelessness.
 - **[graph-memory](graph-memory-en.md)**: Emergent Skills — tool usage data naturally clusters into Skill boundaries; the file-based SKILL is a distribution form, and scale management rests on emergent boundaries plus retrieval, not on human boundary-drawing.

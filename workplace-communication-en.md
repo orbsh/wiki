@@ -127,7 +127,7 @@ LLMs treat all utterances equally, but in actual conversations different utteran
 |:---|:---|
 | [LLM Fundamentals](llm-fundamentals-en.md) | Three kinds of intelligence, adaptive allocation, absence of metacognition |
 | [Loop Engineering Analysis](loop-engineering-analysis-en.md) | The three-layer architecture of AI moderator + loop execution |
-| [Karpathy AI Coding Methodology](karpathy-ai-coding-methodology-en.md) | Structured thinking vs. rapid dumping, structural constraints |
+| [AI Coding Methodology](ai-coding-methodology-en.md) | Structured thinking vs. rapid dumping, structural constraints |
 
 ## References
 

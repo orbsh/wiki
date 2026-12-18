@@ -278,7 +278,7 @@ J 说"根本原因就是模型不够聪明"是典型的直觉反应。O 指出�
 
 **幂率 vs 正态的实践含义**：世界最重要的问题（架构决策、产品判断、危机处理）都在幂率尾部——LLM 在这些场景必然平庸。但世界的大部分工作（写代码、整理文档、格式转换）在正态区间——LLM 在这些场景极其高效。认清这个边界，比追求"更聪明的模型"有意义得多。
 
-**Karpathy 方法论的印证**：Karpathy 不试图让 LLM 变"聪明"（J 的方向），而是用结构化约束（文档、闭环、极简）把 LLM 的"统计平均"能力框定在它擅长的区间内。不是提升上限，而是**控制下限**。详见 [Karpathy 的 AI 编程方法论](karpathy-ai-coding-methodology.md)。
+**Karpathy 方法论的印证**：Karpathy 不试图让 LLM 变"聪明"（J 的方向），而是用结构化约束（文档、闭环、极简）把 LLM 的"统计平均"能力框定在它擅长的区间内。不是提升上限，而是**控制下限**。详见 [AI 编程方法](ai-coding-methodology.md) 的 Karpathy 一章。
 
 ### 5.3.2 分布的形状：三个来源
 
@@ -412,4 +412,4 @@ LLM 内置大量模式，能快速探索思维边界。交互式对话本身就�
 | [AI 编程乐观主义批判](ai-programming-optimism-critique.md) | 三重知识困境、主客翻转、不可替代的人类能力 |
 | [LLM 隐藏行为模式](llm-hidden-behavior-patterns.md) | 高维关键词匹配的具体应用（prompt 技巧） |
 | [LLM 缓存破坏模式](llm-caching-destruction-patterns.md) | 前缀稳定性、多模型/多工具/路由聚合对缓存的破坏 |
-| [Karpathy 的 AI 编程方法论](karpathy-ai-coding-methodology.md) | 结构化约束框定 LLM 能力区间、极致极简主义 |
+| [AI 编程方法](ai-coding-methodology.md) | 结构化约束框定 LLM 能力区间、极致极简主义 |
