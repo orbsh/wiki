@@ -345,3 +345,4 @@ J's pattern is essentially arbitrage on other people's iteration cycles — wait
 - **[LLM Fundamentals](llm-fundamentals-en.md)**: the capability boundary and emergence mechanism of LLMs
 - **[Windfall Arbitrage](windfall-arbitrage-en.md)**: a comparison of channel controllers, the prepared, and speculators
 - **[AI Creative Production Workflow](ai-creative-production-workflow-en.md)**: the full background of O/J in the case study
+- **[Aspiration](aspiration-en.md)**: the unified framework of passion, maintenance time, and compounding at the supply and demand ends

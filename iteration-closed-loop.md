@@ -345,3 +345,4 @@ J 的模式本质上是在别人的迭代周期里套利——等工具成熟后
 - **[LLM 基础认知框架](llm-fundamentals.md)**：LLM 的能力边界与涌现机制
 - **[风口的三种姿态](windfall-arbitrage.md)**：渠道控制者、有准备的人、投机者的对比
 - **[AI 辅助视频制作工作流](ai-creative-production-workflow.md)**：案例中 O/J 的完整背景
+- **[愿力](aspiration.md)**：激情、维护时长与复利在供给端和需求端的统一框架
