@@ -129,7 +129,7 @@
 | [液态化](liquefaction.md) | | **科普向**：故事开篇。文件/频道/职级/页面四层边界同源；一个窗口、拖钉成流、夜间扫描投递、可导航三维图；知识、组织、软件是同一张图的四种读法；「门槛转移到验证与担责」的辨析；许愿式生成与液态化的分界 |
 | [AI 时代商业模式](ai-era-business-models.md) | [AI Era Business Models](ai-era-business-models-en.md) | AI 对商业模式的重塑；约束-价值推导：三条判据（势能归谁、互补品、不可复制性）与变化量级 |
 | [风口的三种姿态](windfall-arbitrage.md) | [Windfall Arbitrage](windfall-arbitrage-en.md) | 渠道控制者 / 有准备的人 / 投机者三种姿态与对比：复利资产的差异 |
-| [愿力](aspiration.md) | [Aspiration](aspiration-en.md) | 供给端执念决定完成度上限、需求端渴望决定自发传播：两端愿力与闭环 |
+| [愿力](aspiration.md) | [Aspiration](aspiration-en.md) | 关于愿景的力学框架：愿力是愿景落地的成本，AI 只能放大愿力，赚钱是消费端的愿力，后续迭代才是真愿力 |
 | [市场形态全谱系](market-form-spectrum.md) | | 服务/产品/创作者/资产/投机/中介六形态与个人适配、认知操作系统轴、天赋勘探提示词 |
 | [AI 流动性](ai-liquidity-camp.md) | [AI Liquidity Camp](ai-liquidity-camp-en.md) | AI 时代的流动性分析 |
 | [AI 编程方法](ai-coding-methodology.md) | [AI Coding Methodology](ai-coding-methodology-en.md) | 初稿膨胀与减法、概念净化→先删后写→换上下文、概念级抽检、看 diff、Karpathy 方法论 |
