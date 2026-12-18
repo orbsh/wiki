@@ -878,6 +878,16 @@ The following subject matter is the weak spot of this pipeline and is better han
 
 A good script = (hard sci-fi / other-world survival / rule-based horror / political simulation) + dense dialogue drama + a spectacular but already-known 3D asset library.
 
+### Before Changing Medium, Ask What Scenario It Replaces
+
+The pipeline-fit criteria govern subject matter — whether this subject can be made in 3D. Before adapting there is an earlier question: what consumption scenario does the original medium serve, and does that scenario survive after the change? A medium's consumption scenario is set by the sensory channel it occupies.
+
+- **Audiobooks** occupy hearing and free the eyes; their value is accompaniment — commuting, chores, doing something else at the same time
+- **Reading** occupies vision with a reader-controlled pace; its value is immersion — high information density, pace entirely in the reader's hands, gaps left for the reader's imagination
+- **Full animation** occupies both sight and hearing and monopolizes attention; what it buys is audiovisual reproduction and spectacle
+
+Turning an audiobook verbatim into full animation loses the accompaniment and does not gain reading's information efficiency, landing in the most crowded part of video entertainment. The mismatch is not about adaptation as such — if the re-creation resets the viewpoint and compresses lossily, it is a work of its own; what is mismatched is the product definition of "moving the original medium's consumption scenario over unchanged." Answer which channel the original medium occupies and which scenario it serves before deciding whether to change the medium.
+
 ## The "AI Mercenary" Era
 
 **Humans become resource coordinators, AI becomes an all-capable executor.** Traditional professional division of labor is being compressed by the AI toolchain into a monolithic workflow — 3D assets becoming free, virtual production engines reaching a free threshold (UE6), AI replacing tedious manual modeling and lighting, and the production cost of cinematic/professional video approaching zero. Creativity-intensive content such as short drama relies too heavily on creativity and promotion; AI can lower production cost but cannot replace creative judgment.
