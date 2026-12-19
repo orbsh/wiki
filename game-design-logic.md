@@ -404,7 +404,7 @@
 
 ### 内核与工具现状（2026-12 核实）
 
-- B-rep 内核：brepkit（2026-08 起、高频发布、当前 4.12.x）覆盖布尔（解析面与 NURBS 保持）、圆角与倒角（定常与变半径）、壳体、偏移、拔模、扫掠/旋转/放样/管道/螺旋、Coons 补面、剖面、测量、NURBS 求值、愈合、STEP/STL/3MF/OBJ/PLY/glTF、2D 约束求解（DogLeg）、特征识别、装配与 BOM、布尔 face provenance（beta）；缺口是困难构形回退到网格布尔（不保证水密）、圆环面布尔；license AGPL-3.0-only（另有商业授权）。monstertruck（truck 的 fork，0.4）：solid 布尔核加 fillet/chamfer、healing、try_loft，拆成 monstertruck-solid、monstertruck-fillet 等 crate。上游 truck 0.6 的 builder 只有 tsweep/rsweep/homotopy，布尔在 truck-shapeops，没有 loft 与圆角。OpenCASCADE 的 Rust 绑定（bschwind/opencascade-rs LGPL-2.1、occt-rs AGPL-3.0）都是 WIP 无稳定接口；Fornjot 2026-06 停止开发、仓库归档。
+- B-rep 内核：brepkit（2026-08 起、高频发布、当前 4.12.x）覆盖布尔（解析面与 NURBS 保持）、圆角与倒角（定常与变半径）、壳体、偏移、拔模、扫掠/旋转/放样/管道/螺旋、Coons 补面、剖面、测量、NURBS 求值、愈合、STEP/STL/3MF/OBJ/PLY/glTF、2D 约束求解（DogLeg）、特征识别、装配与 BOM、布尔 face provenance（beta）；缺口是困难构形回退到网格布尔（不保证水密）、圆环面布尔；license AGPL-3.0-only（另有商业授权）。monstertruck（truck 的 fork，2026-11 的 0.4.3，Apache-2.0）：solid 布尔（and/or/difference）加 fillet/chamfer、healing；modeling builder 有 extrude/revolve/sweep 与 try_skin_wires（把线框蒙皮成 shell）；geometry 有 OffsetCurve/OffsetSurface/NormalOffsetField 偏移装饰器；没有实体 loft、shell 或 offset/thicken 算子。上游 truck 0.6 的 builder 只有 tsweep/rsweep/homotopy，布尔在 truck-shapeops，没有 loft 与圆角。OpenCASCADE 的 Rust 绑定（bschwind/opencascade-rs LGPL-2.1、occt-rs AGPL-3.0）都是 WIP 无稳定接口；Fornjot 2026-06 停止开发、仓库归档。
 - 网格布尔：boolmesh（纯 Rust，Manifold 思路，属性穿越，要求流形输入，可选 bevy 0.18 feature，MPL-2.0）；csgrs（BSP 树，OpenSCAD 式）；manifold-rs（Manifold C++ 的绑定，WIP）。
 - 隐式曲面：fidget 0.5（MPL-2.0，闭式隐式曲面求值、JIT、区间剪枝、Manifold Dual Contouring 网格化、内置 solver 与 Rhai 绑定）；SDF 网格化可用 fast-surface-nets。
 - 2D 轮廓：cavalier_contours（带圆弧折线的偏移与布尔，Apache-2.0）、kurbo（Bézier 偏移近似）、lyon（2D 路径网格化）。
