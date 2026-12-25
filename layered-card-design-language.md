@@ -72,13 +72,13 @@ CSS 变量与选择器：
 - 尺寸即层级：用跨格表达优先级，通常一张 2×2 主角卡加一圈 1×1，尺寸档位控制在两三种；不靠标题字号或粗描边提示重点。
 - 常见参数（习惯值，不是规范）：桌面 4 列（3/6 列亦可）、间距 16–24px、行高 180–250px、圆角 24–32px、内边距 24–32px、卡片数 6–15；这些数值在具体产品里应与宿主的设计 token 统一，不能每页各自一套。
 - 易错点：断点后必须重置 `grid-column`/`grid-row` 跨度，否则单列布局会出现隐式列；卡片视觉顺序可打乱，但 DOM 顺序要保留阅读与 Tab 焦点顺序；严格阅读顺序、操作步骤或单一核心观点不适合 Bento。
-- 实现：CSS Grid 的 `grid-column` / `grid-row` 跨度加 `grid-auto-flow: dense` 即可，不需要专用布局引擎；fluxen 的 `attrs.grid` 已能让 `frame` 切到 grid 并写入任意 grid 属性，缺少的是跨度的便捷 trait 而不是新的节点。
+- 实现：CSS Grid 的 `grid-column` / `grid-row` 跨度加 `grid-auto-flow: dense` 即可，不需要专用布局引擎；fluxen 用带 `attrs.grid` 的 `frame` 作容器，跨度由 `.span-col-2|3|4` / `.span-row-2|3|4` 特质表达（见 fluxen `docs/bento-grid.md` 与 `examples/yaml/35.bento.yaml`）。
 
 ### Squircle（连续圆角）
 
 - 定义：普通 `border-radius` 用直线接圆弧，过渡点的曲率突变；squircle（超椭圆 / 连续圆角）让曲率从直线段开始逐渐弯入，相同半径下转折更柔和。
 - 与布局正交：它只改变角部的形状，不改变层叠、分区、间距或表面色；可以叠加在任何卡片表面或组件上。
-- CSS 属性是 `corner-shape: squircle`（常与 `border-radius` 配合）；本机 Chromium 159 实测 `CSS.supports('corner-shape', 'squircle')` 为真，其他引擎与版本需另行核实，未支持时自然退回普通圆角。
+- CSS 属性是 `corner-shape: squircle`（常与 `border-radius` 配合）；本机 Chromium 159 实测 `CSS.supports('corner-shape', 'squircle')` 为真，计算值序列化为 `superellipse(2)`，其他引擎与版本需另行核实，未支持时自然退回普通圆角。fluxen 以可选特质 `.is-squircle` 启用，不改变默认圆角。
 - 观感差异在大半径时最明显：小半径（十像素量级）几乎看不出区别；常见于大于 24px 的大圆角卡片或 Bento 容器。它不是「圆角越大越好」的借口——圆角过大，卡片会被读成近似圆形，边界与间隙反而混乱。
 
 ### Card-based UI / Soft rounded UI（卡片式 UI）
