@@ -170,7 +170,7 @@
 **Containment（包含）**：小容器放在大容器里，外框套内框；视觉上靠明度差、圆角与缝隙表现层级。
 
 - **App shell**：导航壳加内容区，各页面共用同一个外框；常与 Partition 组合。
-- **Nested cards / layered panels**：外深内浅的层叠面板；Mattermost 在 Global Layout Updates 里把这种做法叫 Panels（overlapping panels，层叠面板），每个区域按所在层的顺序占据一个深度；它本质是相邻面板加缝隙，不是真正的互相覆盖。
+- **Nested cards / layered panels**：外深内浅的层叠面板；Mattermost 在 Global Layout Updates 里把这种做法叫 Panels（overlapping panels，层叠面板），每个区域按所在层的顺序占据一个深度；它本质是相邻面板加缝隙，不是真正的互相覆盖。具体设计语言见 [层叠卡片布局](layered-card-layout.md)。
 - **Docking / tool windows**：IDE、Photoshop、Blender 的工具面板停靠到中央工作区四周；面板可折叠、可拖出，是 Containment 与 Partition 的混合。
 - **Tree / outline / nested navigation**：树状目录本身是递归包含；Miller columns 是它在横向分区上的实现。
 - **Accordion / disclosure**：手风琴式展开，在一维方向逐段展开或收起；改变的是内容的显隐高度，不是新的空间分区。
