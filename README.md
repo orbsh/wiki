@@ -165,7 +165,7 @@
 | [职场沟通](workplace-communication.md) | [Workplace Communication](workplace-communication-en.md) | 职场沟通方法 |
 | [坐姿工作范式](seated-work-paradigm.md) | | 坐姿与工作方式 |
 | [姿势教条与解剖适配](hand-anatomy-ergonomics.md) | | 姿势教条的两个来源（默认均等手型、看起来"正"或名义物理高效）与解剖适配：打字前移手掌、侧身单动投篮、射击枪身内倾；物理收益小于人体工学代价 |
-| [工程思维与工程素养](engineering-mindset-and-competence.md) | | 工程师双核心能力：认知决策模型（思维）与职业行为规范（素养）；系统与架构判断（与 Fractal 同文） |
+| [工程思维与工程素养](engineering-mindset-and-competence.md) | | 工程师双核心能力：认知决策模型（思维）与职业行为规范（素养）；调试纪律（含独占资源用非默认位置）；系统与架构判断（与 Fractal 同文） |
 | [可视化迷思](visual-myth.md) | [The Myth of Visualization](visual-myth-en.md) | 可视化形式的结构性批判 |
 | [图形语法与 AI 可视化](grammar-of-graphics.md) | | 图形语法理论（Data→Scale→Aesthetics→Geom→Coord）+ AI 出图选型（Vega-Lite vs AntV F2 vs ApexCharts）|
 | [Qwen 到 MiMo 迁移](qwen-to-mimo-migration.md) | [Qwen to MiMo Migration](qwen-to-mimo-migration-en.md) | 模型迁移记录 |
