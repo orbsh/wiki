@@ -142,6 +142,19 @@ The default of idiot-proofing and what it leaves out — the depth of the operat
 - **Long values truncate in the read shape**: a truncated read is a defect, not restraint — a hover title or a click-to-expand is required to read it whole.
 - **Not for tabular comparison**: data read column-wise (rankings, P&L, time series) belongs in a table, with editing on its own page. Flattening it into "one value per row, hover to edit" is the same failure in a different costume.
 
+## 11. Restraint: a region identifies itself by its content
+
+**A region identifies itself mainly through its own content, not through a big heavy heading laid over it.** A heading is not a default; it is the most expensive kind of label — always present, taking a row and competing for attention, while often only repeating an identity the reader can already read from the content.
+
+When a label is truly needed, it must obey the attention rule: **findable when looked for, invisible when not.** The status marker on the composer border is the positive example: small, muted, tucked onto the border — someone looking for status finds it; someone typing is not forced to read it first.
+
+Interactive controls follow the same principle:
+
+- **Use an icon, not a button shell.** The edit/delete actions revealed on hover in a history row are icons, not bordered primary buttons; a button shell declares "a standalone action lives here", while these are row-local auxiliary actions.
+- **A self-evident symbol carries no caption.** The `+` in the session area is "new conversation": position (the session list) and the universal symbol already say it; adding the words would only repeat them. The test: after removing the caption, can the target user still identify it unambiguously? If yes, remove it.
+
+The criterion in one line: **remove the heading, caption or button shell first and see whether the region is still recognisable.** When content, position and a universal symbol already do the identifying, add nothing; only when identification fails, add the lightest mark that fixes it. Dangerous actions are exempt — a dangerous action must not hide behind hover (see §2).
+
 ## Cross references
 
 - [Flex UI](flex-ui-en.md): UI as data, components driven by events — the framework layer. This document is about one control's two states: one idea at two scales, where that side decides a whole page's form from data and this side lets one value decide its own shape.
