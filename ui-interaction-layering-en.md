@@ -155,6 +155,47 @@ Interactive controls follow the same principle:
 
 The criterion in one line: **remove the heading, caption or button shell first and see whether the region is still recognisable.** When content, position and a universal symbol already do the identifying, add nothing; only when identification fails, add the lightest mark that fixes it. Dangerous actions are exempt — a dangerous action must not hide behind hover (see §2).
 
+## 12. Layout modes: partition, containment, overlay, switching
+
+Layout modes sort first along two axes: the spatial relation between regions (partition, containment, overlay, spatial translation) and visibility (simultaneous, switched by state, temporary float). "Slicing a cake" and "Towers of Hanoi" correspond to Partition and Containment; calling both "layering" blurs containment with z-order overlap.
+
+**Partition**: regions are mutually exclusive, share boundaries, and fill the container; the cut may be recursive or straight.
+
+- **Guillotine / tiling**: recursive straight cuts — the basic cake-slice form; the master-stack of tiling window managers is a common variant; the classic Web Holy Grail (header/footer plus sidebars) belongs to the same family.
+- **Spiral / Fibonacci tiling**: each cut rotates direction and shrinks in ratio, as in dwm's spiral layout — a spiral cake slice.
+- **Master-detail / split view**: after the cut, the two panes are coupled by the selected item — mail list and message, settings group and detail; Finder's Miller columns (cascading columns) are the horizontal chain variant.
+- **Masonry / waterfall**: brick-laying, not a full cut; content height fills the shortest column — Pinterest, waterfall feeds.
+- **Dashboard / Bento grid**: regular cells plus spans; Bento is the product-name for the pattern, suited to metric cards and tool entry points.
+
+**Containment**: a smaller container sits inside or on a larger one; hierarchy is carried by tonal difference, radius and gap.
+
+- **App shell**: a navigation shell plus content area shared by every page; often combined with Partition.
+- **Nested cards / layered panels**: outer dark, inner light; Mattermost's Global Layout Updates calls this Panels (overlapping panels), where each area occupies a depth given by its layer order. It is adjacent panels with gaps, not literal overlap.
+- **Docking / tool windows**: IDE, Photoshop and Blender tool panels docked around a central workspace; collapsible and draggable, a mix of Containment and Partition.
+- **Tree / outline / nested navigation**: a tree is recursive containment; Miller columns are its horizontal partitioned form.
+- **Accordion / disclosure**: sections expand and collapse along one dimension; the change is the visibility height of content, not a new spatial partition.
+
+**Overlay**: sibling layers stacked in z-order, usually with a scrim; not containment, since each float remains a whole region.
+
+- **Z-stack / modal / popover**: a stack of sheets — modal dialogs, popovers, toasts, HUDs.
+- **Drawer / bottom sheet / sheet stack**: temporary panels sliding in from an edge, stackable; common on mobile and used on desktop too.
+- **Floating windows / MDI**: classic desktop windows, movable and overlapping, with window z-order and a taskbar; Mac, Windows and old MDI belong here.
+- **Picture-in-picture**: a small container floating over content, not a partition.
+
+**State switching**: no new spatial partition; one footprint switches views by state or time.
+
+- **Tabs / deck / carousel**: multiple views stacked in one place, one visible at a time, switched by tabs or swipe — browser tabs, settings tabs, carousels.
+- **Wizard / stepper**: steps over time, one screen each; the same switching family as tabs, but order is enforced.
+- **Stack navigation**: the mobile page stack, pushed and popped from an edge — essentially Tabs as a back-history stack.
+
+**Spatial layouts**: the viewport is a window onto a larger space; position comes from coordinates, not container boundaries.
+
+- **Canvas / infinite canvas**: a continuous canvas with pan and zoom — Figma, Miro, node editors.
+- **Map / spatial UI**: objects have real coordinates; spatial relations decide layout.
+- **Feed / stream / timeline**: a conveyor of content with no fixed partition, continued by scrolling — chat streams, timelines, feeds.
+
+In one line: cake-slicing is Partition, Towers of Hanoi is Containment, stacking plates is Overlay, flipping cards is Tabs, a bento box is Bento, a map is Canvas, a pulled accordion is Disclosure; an IDE is Docking, combining Partition, Containment, Tabs and Overlay.
+
 ## Cross references
 
 - [Flex UI](flex-ui-en.md): UI as data, components driven by events — the framework layer. This document is about one control's two states: one idea at two scales, where that side decides a whole page's form from data and this side lets one value decide its own shape.

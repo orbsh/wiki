@@ -155,6 +155,47 @@
 
 判据可以压成一句话：**先删掉标题、文字或按钮外壳，看区域是否仍认得出来。** 内容、位置、通用符号能完成识别时，就不加标记；只有识别失败才加最轻的那一种。危险操作不受此限——危险操作本来就不该藏在悬停后面（见第二节）。
 
+## 十二、布局模式：分区、包含、覆盖、切换
+
+布局模式先按两条轴分开看：区域之间的空间关系（分区、包含、覆盖、空间平移），以及显隐关系（同时可见、按状态切换、临时浮层）。「切蛋糕」与「汉诺塔」分别对应前者里的 Partition（分区）与 Containment（包含）；把两者都叫「层叠」会混淆包含关系与 z 轴覆盖关系。
+
+**Partition（分区）**：各块互不包含、边界共享、铺满容器，切割可以递归也可以整切。
+
+- **Guillotine / tiling**：断头台式递归切分，是「切蛋糕」的基本形态；Tiling window manager 的 master-stack 是常见变体；经典 Web 的 Holy Grail（页头页脚加左右侧栏）按分区理解也是同一族。
+- **Spiral / Fibonacci tiling**：每次换方向切一刀、比例递减，dwm 的 spiral 布局是代表；可以看作螺旋切蛋糕。
+- **Master-detail / split view**：切一刀后左右两块由选中项联动，例如邮件列表与内容、设置分组与详情；Finder 的 Miller columns（连续多列级联展开）是横向链式变体。
+- **Masonry / waterfall**：砌砖式，不做整切，按内容高度向最短列填充；Pinterest、瀑布流。
+- **Dashboard / Bento grid**：规则格子加跨格；Bento（便当盒）是这一模式的产品化叫法，适合指标卡与工具入口。
+
+**Containment（包含）**：小容器放在大容器里，外框套内框；视觉上靠明度差、圆角与缝隙表现层级。
+
+- **App shell**：导航壳加内容区，各页面共用同一个外框；常与 Partition 组合。
+- **Nested cards / layered panels**：外深内浅的层叠面板；Mattermost 在 Global Layout Updates 里把这种做法叫 Panels（overlapping panels，层叠面板），每个区域按所在层的顺序占据一个深度；它本质是相邻面板加缝隙，不是真正的互相覆盖。
+- **Docking / tool windows**：IDE、Photoshop、Blender 的工具面板停靠到中央工作区四周；面板可折叠、可拖出，是 Containment 与 Partition 的混合。
+- **Tree / outline / nested navigation**：树状目录本身是递归包含；Miller columns 是它在横向分区上的实现。
+- **Accordion / disclosure**：手风琴式展开，在一维方向逐段展开或收起；改变的是内容的显隐高度，不是新的空间分区。
+
+**Overlay（覆盖）**：同级叠放，按 z 序覆盖并通常配遮罩；不是嵌套，每个浮层本身仍是完整区域。
+
+- **Z-stack / modal / popover**：一摞纸的叠法，模态对话框、气泡菜单、Toast、HUD。
+- **Drawer / bottom sheet / sheet stack**：从边缘滑入的临时面板，可连续叠层；移动端常见，桌面端也常用。
+- **Floating windows / MDI**：经典桌面窗口，可拖动、可重叠，有窗口层级与任务栏；Mac、Windows 与旧式 MDI 属于这一族。
+- **Picture-in-picture**：画中画，是悬浮在内容上的小容器，不属于分区。
+
+**状态切换型**：不新增空间分区，在同一个占位区域里按状态或时间切换视图。
+
+- **Tabs / deck / carousel**：同一位置叠放多个视图，一次只显示一个，靠标签或滑动切换；浏览器标签、设置页签、轮播。
+- **Wizard / stepper**：时间上分步，每屏一步；与 tabs 同属状态切换，但顺序是强制的。
+- **Stack navigation**：移动端的页面栈，push/pop 从边缘滑入，本质是 Tabs 的反向历史栈。
+
+**空间型布局**：视口只是更大空间上的窗口，内容位置由空间坐标而不是容器边界决定。
+
+- **Canvas / infinite canvas**：可平移、缩放的连续画布；Figma、Miro、节点编辑器。
+- **Map / spatial UI**：对象有真实坐标，布局由空间关系决定。
+- **Feed / stream / timeline**：传送带式内容流，没有固定分区，靠滚动延续；聊天流、时间线、Feed。
+
+一句话归类：切蛋糕是 Partition，汉诺塔是 Containment，叠盘子是 Overlay，翻卡片是 Tabs，便当盒是 Bento，画地图是 Canvas，拉手风琴是 Disclosure；IDE 则是 Docking，把 Partition、Containment、Tabs 与 Overlay 组合在一起。
+
 ## 交叉引用
 
 - [Flex UI](flex-ui.md)：UI 作为数据结构、组件由事件驱动的框架层。本文讲的是组件内部一个控件的两态——同一件事在两个尺度上：那边是整页的形态由数据决定，这边是一个值决定它自己的形态。
