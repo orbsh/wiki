@@ -52,7 +52,7 @@
 | [SurrealDB 评估档案](query-language-design.md) | [Query Language Design](query-language-design-en.md) | SurrealDB 评估档案：SQL 的根本性缺陷、SurrealQL 的架构级解法、挑战者逻辑 |
 | [湖仓研究](lakehouse-research.md) | [Lakehouse Research](lakehouse-research-en.md) | Iceberg/LanceDB/Delta Lake 选型 |
 | [HelixDB vs LanceDB](helixdb-vs-lancedb.md) | [HelixDB vs LanceDB](helixdb-vs-lancedb-en.md) | 对象存储上 AI 数据栈的两种路线对比 |
-| [Aura 架构 §5](aura-architecture.md) | [Aura Architecture](aura-architecture-en.md) | Fjall + 独立元数据（单写无共识）分布式存算一体 |
+| [Aura 架构 §5](aura-architecture.md) | [Aura Architecture](aura-architecture-en.md) | 存算一体摊位引擎：单个 okm/Fjall 实例（元数据同实例、单写无共识）、事件平面、多语言载体 |
 | [Arrow HTAP 引擎](arrow-unified-htap-engine.md) | [Arrow Unified HTAP Engine](arrow-unified-htap-engine-en.md) | Arrow 统一 HTAP 引擎设计 |
 | [文件系统方案](filesystem-solution.md) | | 文件系统选型 |
 | [拥塞控制设计](congestion-control-design.md) | [Congestion Control Design](congestion-control-design-en.md) | 网络拥塞控制 |
@@ -80,7 +80,7 @@
 
 | 文档 | English | 内容 |
 |:--|:--|:--|
-| [Aura 架构](aura-architecture.md) | [Aura Architecture](aura-architecture-en.md) | Event Realm、摊位、事件组合原语、interface_schema |
+| [Aura 架构](aura-architecture.md) | [Aura Architecture](aura-architecture-en.md) | Event Realm、摊位、持久事件平面、调用/流/dispatch、interface_schema |
 | [长连接工程挑战](long-lived-connection-engineering.md) | [Long-Lived Connection Engineering](long-lived-connection-engineering-en.md) | WS/WT 长连接的物理限制（背压、碎片化、连接倾斜）与解法 |
 | [Aura Fluxora DevOps](aura-fluxora-devops.md) | [Aura + Fluxora DevOps](aura-fluxora-devops-en.md) | Aura 与 Fluxora 的 DevOps 集成 |
 | [Flux 架构](flux-architecture.md) | [Flux Architecture](flux-architecture-en.md) | 响应式通信模式：从被动拉取到主动推送，Fluxora = Flux + Aura |

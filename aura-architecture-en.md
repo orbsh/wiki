@@ -2,195 +2,188 @@
 
 > **Languages:** [English](aura-architecture-en.md) (primary) · [中文](aura-architecture.md)
 
-**Status**: Architecture design complete
-**Date**: 2026-06-20
-**Core philosophy**: Framework fusion, compute sinking, zero-copy, deterministic boundaries
+**Status**: architecture design complete
+**Date**: 2026-12-26 (synced with the current implementation)
+**Core philosophy**: framework fusion, compute sinking, event-first, deterministic boundaries
 
-> Aura is a modern distributed booth engine with storage-compute integration. In Aura there is no SQL, no external cache locks, no multi-database synchronization. The database is completely invisible, and state is managed automatically by the booth. You only modify the context in memory; the Aura Rust runtime automatically handles high concurrency and multi-machine backup.
+> Aura is a storage-compute-unified distributed booth engine. In Aura there is no SQL, no external cache lock, no multi-database sync. Booth state lives in the collections each type declares, inside one okm engine instance; the runtime owns residency, eviction and local persistence. Nodes form a federation (well-known authentication) and do not replicate user data.
 
 ## 0. Architectural Doctrine: Foundation Framework Fusion
 
-A clear main line in current engineering practice: **gateways, service orchestration, web frameworks, storage, message queues—the foundation frameworks—are converging**. Rivet makes the booth runtime and storage co-resident on the same machine; Windmill fuses task orchestration with the FaaS execution layer; Dapr attempts to unify inter-service communication and state management with a Sidecar—although it is overly fragmented, the aspiration is the same. Aura is an engineering practice of this trend: compiling all five of the above capabilities into a single Rust process.
+A clear line in current engineering practice: **gateways, service orchestration, Web frameworks, storage and message queues are converging**. Rivet co-locates the booth runtime with storage, Windmill fuses task orchestration with the FaaS execution layer, Dapr tries to unify inter-service communication and state management through a Sidecar—fragmented as it is, the intent is the same. Aura is an engineering instance of that trend: one Rust engine process carries the realm, type registry, event plane and okm storage, while cross-language execution extends through embedded carriers, induction native subprocesses and remote effector nodes.
 
 ### The Motivation for Moving Away from Microservices
 
-The microservices architecture solved the scalability and team-collaboration problems of the monolith, but it introduced a new set of systemic costs:
+Microservices solved scalability and team collaboration for the monolith, but introduced a new set of systemic costs:
 
 | Problem | Root cause |
 |------|------|
-| **Network RTT accumulation** | Each inter-service call has 1–3ms of latency; the N+1 cross-service queries in a complex business chain (user → order → product → inventory) amplify latency linearly |
-| **Distributed transactions** | Cross-service data consistency requires compensation mechanisms such as Saga / TCC, which are complex to implement and hard to debug |
-| **Operational sprawl** | Service discovery, load balancing, circuit breaking and degradation, distributed tracing—each requires its own infrastructure (K8s + Istio + Jaeger + ...) |
-| **Data movement** | Services transmit serialized data (JSON/Protobuf) over RPC; the application side repeatedly deserializes and reassembles it, with CPU and memory overhead far exceeding the business logic itself |
-| **Sidecar overhead** | Service meshes (Dapr, Istio) attach a proxy layer to each service as a Sidecar; the aspiration is reasonable but too fragmented, and the operational cost is out of proportion to the latency benefit |
+| **Accumulated network RTT** | Every inter-service call adds 1–3ms; complex chains (user → order → product → inventory) turn N+1 cross-service lookups into linear latency growth |
+| **Distributed transactions** | Cross-service consistency needs Saga / TCC and other compensations—complex to implement and hard to debug |
+| **Operational bloat** | Service discovery, load balancing, circuit breakers, tracing—each needs its own infrastructure (K8s + Istio + Jaeger + ...) |
+| **Data movement** | Services ship serialized data over RPC (JSON/Protobuf); applications deserialize and reassemble it, paying CPU and memory far beyond the business logic |
+| **Sidecar overhead** | Service meshes (Dapr, Istio) attach a proxy layer to every service; the goal is reasonable but the fragmentation does not pay for itself in ops cost and latency |
 
-These problems are not implementation defects of microservices but structural costs of distributed architecture—as long as inter-service communication goes over the network, the above costs are unavoidable. The essence of moving away from microservices is: **replace network communication with in-process communication, while retaining the decoupling capability of microservices**.
+These are not implementation defects of microservices but structural costs of distributed architecture—as long as inter-service communication crosses the network, they are unavoidable. The essence of moving away from microservices is **putting orchestration, state and events back into one process on the same node while keeping contract-level decoupling**; across nodes there is only deployment-level federation, never full data replication.
 
 ### Scaling Unit: Address vs Program (A Methodological Framework)
 
-Moving away from microservices rises to the abstraction level of "how a scalable application organizes its extension points", and reduces to a single judgment: **is the scaling unit an "address" or a "program"**.
+Raised to the abstraction of "how an extensible application organizes its extension points", the question reduces to one axis: **is the extension unit an "address" or a "program"?**
 
-- **Address (RPC / out-of-process)**: what is configured at the core is the **interface endpoint** (URL / socket / protocol), and at runtime it calls somewhere remote. A Webhook is merely its remote body; a local socket / stdio is its near-end body. It is cross-process, each side in its own language, loosely coupled, but every call pays a network/process round trip. If it is asynchronous and the request/response do not correspond one-to-one (such as event subscription pub/sub), then it lacks a **deterministic contract**—it is merely the asynchronous organizational form of RPC, cannot carry the responsibility of an overall extension point, and is not an independent paradigm.
-- **Program (embedded dynamic code)**: what is configured at the core is **logic**, executed in place within the process. It splits into a spectrum by "expressiveness × loading":
-  - **General-purpose scripting**: fully expressive languages such as Steel / Python (PyO3);
-  - **Restricted DSL / configuration-as-program**: the core = the interpreter of that restricted language, the configuration = source code in that language (rule tables, routing policies);
-  - **Compiled artifacts**: so/dll → **WASM** (cross-platform + sandbox; so/dll is neither cross-platform nor isolated).
+- **Address (RPC / out-of-process addressing)**: what is configured is an **endpoint** (URL / socket / protocol) called at a distance. A webhook is only its remote body; a local socket or stdio is its near body. Naturally decoupled across processes and languages, but every call pays a network or process round trip. For asynchronous, non-correlated traffic (pub/sub), it lacks a **deterministic contract**—it is only the async organizational shape of RPC, not an independent paradigm.
+- **Program (logic executed in place)**: what is configured is **logic**. Its spectrum by expressiveness and loading: in-process embedded general-purpose scripts (Steel / Python), restricted DSLs / configuration-as-program, and native programs carried by an out-of-process frame protocol (nushell and compiled languages via induction native subprocesses, or execution on remote effector nodes).
+- **Isolation has one home**: Aura no longer pretends an in-process sandbox is a security boundary (the wasm channel is retired, ADR-0044); execution that needs isolation goes to the deployment layer—a separate subprocess or a remote container node—and only controlled Python/Steel carriers stay in-process.
 
-**The convergence of coupling and safety**: RPC is loose (extensions outside the protocol, crash-isolated), embedding is tight (in-process); but **WASM uses a sandbox to reclaim the cost of "tightness"**—the higher tier of embedding instead achieves both light coupling and safety. This is another reason WASM replaces so/dll.
-
-**Aura's choice is precisely this verdict**: it opposes "address / network RPC" (the motivation for moving away from microservices in the previous section), adopts "program / in-process multilingual embedding" (Steel / Python / Wasm, zero IPC, single binary), and uses the WASM sandbox to take on "untrusted third-party code". For the language-level deepening of the embedded spectrum, see [Embedded Script Language Selection](embedded-script-languages-en.md).
+**Aura's choice is exactly this verdict**: reject gluing remote services together by endpoint (the microservice motivation above); adopt the "program" form—hot business logic runs as in-process embedded scripts with zero IPC, Rust/C/C++/Zig/Go code enters through the induction frame protocol as native subprocesses, cross-machine or heavily isolated execution runs on remote effector nodes; all forms share the same realm, event plane, ctx contract and okm storage. For language-level depth in the embedded spectrum, see [Embedded Script Language Selection](embedded-script-languages-en.md).
 
 ### Contemporary Solutions to the Monolith's Original Problems
 
-The monolith was not eliminated because "monolith" itself was wrong, but because the engineering means of the time could not solve three problems inside the monolith. These three problems have mature solutions today:
+The monolith was not rejected because "monolith" is wrong; it was rejected because the engineering tools of the time could not solve three problems inside it. All three have mature solutions today:
 
-| The monolith's original problem | Contemporary solution | Correspondence in Aura |
+| Monolith problem | Contemporary solution | In Aura |
 |-------------|---------|--------------|
-| **Language lock-in**: the whole system is forced to use a single language and cannot pick the optimal tool for different scenarios | Embedded multilingual runtime (in-process VM, zero IPC) | Steel / Python / Wasm—three languages embedded via PyO3 and Wasmtime; booths choose as needed |
-| **Team coupling**: a change in one place may affect the whole, and multiple teams developing in parallel conflict frequently | Decoupling by event contracts (declarative interfaces, validated at compile time / load time) | `interface_schema()` declares receives/emits; the Realm enforces whitelist validation |
-| **No independent scaling**: the whole is deployed together, and a hot module cannot be scaled separately | Virtual Actor activation on demand, automatic Scale-to-Zero when idle | instance key routing + Fjall disk hibernation + Tokio event loop |
+| **Language lock-in**: the whole system is forced into one language and cannot pick the best tool per scenario | Multi-carrier runtime | Python / Steel embedded in-process (PyO3 / Steel VM); nushell and Rust etc. via induction native subprocesses; remote booths on effector nodes |
+| **Team coupling**: a change in one place cascades; parallel teams conflict frequently | Event-contract decoupling (declarative interfaces, load-time introspection) | `interface_schema()` declares receives / wildcard_receives / hooks / lifecycle / storage; emits are not declared or collected (ADR-0012); an emit with no subscriber lands in the dead ring for observability |
+| **No independent scaling**: one deployment, hot modules cannot scale alone | Instances serialized by instance key and evicted when idle | instance key routing + type-ns collections in okm/Fjall + an evictor reclaiming residency by `idle_ttl` (Scale-to-Zero) |
 
-These three solutions happen to correspond to the three pain points that microservices originally tried to solve. The difference is that microservices solve them by "splitting processes", while Aura solves them by "in-process isolation"—the latter has no network overhead.
+These map one-to-one onto the three problems microservices were meant to solve. The difference: microservices split processes; Aura uses **in-engine leases plus out-of-process carriers**—the hot business path pays no network cost, while heavy isolation and cross-machine execution are not forced into the host process.
 
 ### Aura: A Standardized Fusion Scheme
 
-Moving away from microservices is not a return to the traditional monolith but a move toward a new standardized form: **a single process containing complete distributed capabilities**. Most current de-microservicing practices are ad-hoc—each team pieces together different components according to its own scenario (embedded KV + a self-built event bus + hand-written state management), lacking a unified architectural pattern.
+Moving away from microservices is not a return to the traditional monolith; it heads toward a new standard shape: **a complete distributed-capability set inside one engine**. Most current practice is ad hoc—each team picks its own embedded KV, builds its own event bus, writes its own state manager—with no consistent architectural pattern.
 
-Aura standardizes this fusion into a reusable engine:
+Aura standardizes the fusion into a reusable engine:
 
-| Capability | Traditional patchwork | Aura's standardized scheme |
+| Capability | Traditional ad-hoc stack | Aura's standard scheme |
 |------|------------|----------------|
-| Service orchestration | A self-built booth system + hand-written state machine | The realm model (emit/on/on_join/on_batch) + automatic routing by `interface_schema()` |
-| State management | Redis / Memcached / self-built HashMap | Fjall LSM-Tree (WAL power-loss protection + Scale-to-Zero) |
-| Cross-node coordination | Each service implements it on its own or does not | Metadata independent per node (the meta table inside the data-plane okm instance, control-plane single-writer, no consensus—ADR-0025); booth data goes Fjall+Lakehouse or SlateDB+S3; federated nodes authenticate via a well-known protocol |
-| Multilingual support | Each service has its own runtime (microservice mode) | In-process embedding (Steel/Python/Wasm), zero serialization |
-| Deployment | Docker + K8s + Helm + service mesh | Single binary, `scp` is deployment; multi-machine networking goes through federation (well-known protocol authentication), no shared metadata infrastructure needed |
+| Service orchestration | Self-built booth system + hand-written state machines | Realm model (emit / on + durable event queues + direct call / streams) + automatic routing from `interface_schema()` |
+| State management | Redis / Memcached / self-built HashMap | One okm engine (memory / Fjall, WAL crash protection + Scale-to-Zero), collections organized by type ns |
+| Cross-node coordination | Each service invents its own or skips it | Metadata, events and state in one data-plane okm instance (per-node, control-plane single-writer, no consensus—ADR-0025); storage is local Fjall today (SlateDB is a config shape only, adapter not landed); federated nodes authenticate via the well-known protocol, data stays on its home node |
+| Multilingual support | Each service runs its own runtime (microservice mode) | Python / Steel embedded in-process; nushell and compiled languages via induction subprocesses; remote effector nodes for isolation / cross-machine execution |
+| Deployment | Docker + K8s + Helm + service mesh | Single binary, deploy by `scp`; multi-machine goes through federation (well-known protocol authentication), no shared metadata infrastructure |
 
-The significance of standardization is that developers no longer need to redesign "how to put multiple frameworks together" for each project, but instead directly use a proven fusion engine and focus their energy on business logic.
+The point of standardization: developers stop redesigning "how to glue frameworks together" per project and spend their effort on business logic.
 
 ### The Boundary of Fusion: Not a Distributed Monolith
 
-Fusion does not mean having multiple services share one database (a distributed monolith). A distributed monolith simultaneously bears the deployment complexity of microservices and the coupling intensity of the monolith—changing one service's schema drags in the entire line, yet you do not enjoy the monolith's simplicity. Aura's approach is **physically a monolith, logically distributed**:
+Fusion is not multiple services sharing one database (the distributed monolith). A distributed monolith pays both microservice deployment complexity and monolithic coupling: changing one service's schema ripples everywhere while none of the monolith's simplicity remains. Aura is **a physical monolith, logically distributed**:
 
-- **Physical level**: single binary, in-process communication, zero network RTT—taking the monolith's performance and simplicity
-- **Logical level**: each booth type occupies a type ns (an okm key segment, declaring collections, ADR-0026); an instance is a document within the ns, and they communicate loosely coupled through realm events (emit/on); at runtime they are activated and evicted by instance key—taking microservices' decoupling and elasticity
+- **Physical layer**: a single engine binary, in-process event plane and storage, zero network RTT on the hot business path—the performance and simplicity of a monolith.
+- **Logical layer**: each booth type owns a type ns (an okm keyspace segment with declared collections, ADR-0026) and an instance is a document inside it; collaboration goes through realm events (emit / on), instances activate and evict by instance key—the decoupling and elasticity of microservices. Carriers that need isolation or cross-machine execution are explicitly placed outside the process instead of pretending an in-process sandbox equals isolation.
 
 | Dimension | Microservices | Distributed monolith | **Aura** | Monolith |
 |------|--------|-----------|---------|------|
-| Communication | Network RPC | Shared-database JOIN | **In-process emit/on** | In-process function call |
-| Coupling | Loose | Tight (shared schema) | **Loose (event contract)** | Tight |
+| Communication | Network RPC | Shared-DB JOIN | **In-engine emit / on** | In-process function call |
+| Coupling | Loose | Tight (shared schema) | **Loose (event contracts)** | Tight |
 | Deployment | Multiple binaries | Multiple binaries | **Single binary** | Single binary |
-| Language | Per-service choice | Per-service choice | **Per-booth choice** | Globally unified |
-| State isolation | Naturally isolated | **No isolation (shared DB)** | **Independent Fjall partition** | Shared memory |
+| Language | Per service | Per service | **Per booth** | Global |
+| State isolation | Natural | **None (shared DB)** | **Type-ns collections (okm)** | Shared memory |
 
-Aura fuses the decoupling capability of microservices with the performance advantages of the monolith, while avoiding the inherent defects of both—and all the costs of the distributed-monolith anti-pattern.
+Aura fuses the decoupling of microservices with the performance of the monolith while avoiding both sets of inherent defects—and the entire price of the distributed-monolith anti-pattern.
 
 
 ## 1. Compute Sinking and Core Architecture Topology
 
-In a modern general-purpose development environment, blindly introducing an external volatile in-memory cache has been proven to bring serious engineering debt and cognitive burden. This architecture, based on first principles, establishes the core principles of "compute hugging storage" and "atomic monolithic transactions", and completely rules out the inefficient pattern of Application-Side Joins (application-side assembly).
+In modern general-purpose environments, blindly adding an external volatile cache has proven to create heavy engineering debt and cognitive load. This architecture starts from first principles: "compute sits next to storage" and "single-engine atomicity", eliminating Application-Side Joins.
 
 ### 1.1 Failure Analysis of Traditional "Multiple Network Round Trips (N+1 Queries)"
 
-When handling complex domain models, an external cache forces developers to play the role of an inefficient "pseudo query engine" with code on the application side.
+When handling complex domain models, an external cache forces the application to play a slow "pseudo query engine" in application code.
 
-- **Wasted data movement**: to assemble a business object with multiple layers of nested relationships (for example: user → order → product → inventory), the application server must frequently initiate multiple network round trips (RTT) over the wire.
-- **Compute overhead**: the application server burns a large number of CPU cycles repeatedly serializing and deserializing the massive streams of RESP, JSON, or Protobuf data transmitted over, merging fragments in application memory.
+- **Wasted data movement**: assembling a nested business object (user → order → product → inventory) requires repeated network round trips (RTT) from the application server.
+- **Wasted compute**: the application burns CPU cycles deserializing and re-serializing streams of RESP, JSON or Protobuf data and reassembling fragments in memory.
 
 ### 1.2 Design Mechanism of This Architecture
 
-- **Core formula**: true total latency = network RTT + database internal processing time
+- **Core formula**: real total latency = network RTT + in-database processing time
 
-Because the physical RTT inside a modern LAN/VPC is often as high as 1.0ms to 3.0ms, the pure in-memory advantage of an external cache—a few tenths of a millisecond—is meaningless in the face of network latency.
+With LAN/VPC physical RTT at 1.0–3.0ms, the sub-millisecond advantage of an external cache evaporates in the face of network latency.
 
-- **Compute Near Data**: by directly squeezing the embedded KV's LSM-Tree Block Cache and the in-process zero-copy path, it achieves a single request, a single return, straight to the essence.
+- **Compute near data**: booth instances activate on demand and read/write collections in the same process's okm/Fjall instance; event persistence and state reads use the same LSM engine, one request in, one answer out.
 
-→ See [Redis: the "Network RAM" Trap](redis-critique-en.md), [MySQL Critique](mysql-critique-en.md), [Unified Data Layer](unified-data-layer-en.md)
+→ See [Redis Critique](redis-critique-en.md), [MySQL Critique](mysql-critique-en.md), [SurrealDB Analysis](unified-data-layer-en.md)
 
-
-
-To remove the runtime overhead brought by the JavaScript/TypeScript runtime (Rivet), as well as the execution loss and environment pollution brought by Python, this architecture adopts a two-layer decoupled topology of **Rust (high-performance shell) + Steel (deterministic core)**.
+The current implementation is not one Steel VM kernel inside a Rust shell; it is an engine centered on the **realm / event plane**: a gateway (prism etc.) turns external requests into emit or call; the engine routes events by type and instance key, manages booth residency and calls inside the realm; the carrier is declared by the booth (Python / Steel embedded, nushell / induction native subprocesses, `Body::Remote` on effector nodes); booth state lands in collections under a type ns in the same okm engine.
 
 ```
-[Network request (REST/WS)]
-│
-▼
-[Tokio async event dispatch] ──► [Wake the Rust booth with the matching ID] ──(read the latest Context from local Fjall disk)
-│
-▼
-[Booth flushed to disk and asleep (Scale to Zero)] ◄──(single WAL write to Fjall) ◄── [Steel Lisp VM kernel running]
+[External protocol access (HTTP/WS, via gateways such as prism)]
+            │
+            ▼
+[realm: event plane (MqData / MqCursor) + calls / streams + type registry + routes]
+            │  emit / on / invoke / iterate / dispatch
+            ▼
+[booth instances (serialized by instance key, evicted when idle, Scale-to-Zero)]
+  ├─ in-process: Python / Steel
+  ├─ subprocess: nushell / induction native guest (Rust / C / …)
+  └─ remote: effector nodes
+            │ ctx.store(op)
+            ▼
+[one okm engine: memory | fjall (single local directory), type-ns collections]
 ```
 
-The natively implemented Rust booth engine uses Tokio MPSC channels to build a low-overhead Host exoskeleton, avoiding multi-threaded data stomping. Each booth is closely bound to memory state (no shared locks), hibernates when idle (Scale to Zero), and on being woken by a request instantly spins up a lightweight Steel Lisp VM as its highest strategy core. Host and Steel Lisp are bridged directly through memory pointers, zero-copy mapping memory state into Lisp variables. For the complete zero-shared-lock booth implementation, see [§2.2 Polyglot Gateway](#22-polyglot-gateway-pure-rust-hybrid-booth-implementation), where `exec_steel_lisp` is the single-Steel version of the implementation.
+For the current mechanisms of scheduling, events and storage, see the aura repository's [`docs/design/realm.md`](https://github.com/orbsh/aura/blob/main/docs/design/realm.md), [`docs/design/event-flow.md`](https://github.com/orbsh/aura/blob/main/docs/design/event-flow.md) and [`docs/design/storage.md`](https://github.com/orbsh/aura/blob/main/docs/design/storage.md).
 
 
 ## 2. Architecture Upgrade: Multilingual Hybrid Runtime (Polyglot Embedded Harness)
 
-This architecture has evolved from a single Steel Lisp strategy layer into a multimodal hybrid runtime console. By establishing a unified "Polyglot Bridge" inside the Rust main booth, it dispatches the most suitable "handyman" for different business scenarios, while maintaining the core design of fast startup and Scale to Zero.
+The current implementation is a multi-carrier hybrid: Python / Steel embed in-process, nushell and compiled languages enter through the induction frame protocol, and remote booths execute on effector nodes joined to the venue. Every form shares one ctx contract, one `interface_schema` introspection pass, one event plane and one set of type collections.
 
 ### 2.1 Multilingual Hybrid: A User Selection Guide
 
-The framework provides two embedded scripting languages + one sandbox runtime. **Each booth chooses only one scripting language**, but **there is no hard restriction on what a language is used for**—the "applicable scenarios" in the table below are only suggestions, and developers can freely allocate them according to actual needs. The framework does no intelligent dispatch.
+Each booth picks one body (one script carrier or a remote carrier), but **there is no hard restriction on what a language is used for**—the "suggested scenarios" column is advice only; developers allocate freely. The framework does no intelligent dispatch.
 
-| Technical choice | Type | Underlying VM / isolation mechanism | Core value | Applicable scenarios |
-|---------|------|-------------------|---------|---------|
-| **Steel (Lisp/Scheme)** | Scripting language | Bytecode VM + hygienic macros | 100% unambiguous, naturally sandboxed (dangerous system I/O not included by default) | High-risk strategy defenses, permission routing, complex metaprogramming DSLs |
-| **Python (PyO3 embedded)** | Scripting language | Embedded CPython interpreter (GIL captured at memory level) | Zero-overhead reuse of the world's largest AI/Data ecosystem | Restructuring legacy AI code assets, Tokenizer matrix computation, Numpy/HuggingFace calls |
-| **Wasm (Wasmtime)** | Sandbox runtime | Cranelift JIT compiler / hardware sandbox | Near-native CPU performance, hardware-level isolation | Hosting untrusted third-party code; storage-type Rust services (k10r/gravity and the like, whose storage is carried by the host via frame upcalls). Once wasm-gc + WASI mature, it can be extended into a unified runtime (see [WASM Unified Runtime](wasm-unified-runtime-en.md)) |
-| **Rust main shell** | Host | Tokio async coroutines + MPSC state channels | Low-overhead startup, 27MB memory, core Scale-to-Zero design | Distributed gateways, system I/O, event dispatch |
-| **Persistence** | Storage layer | Fjall/SlateDB (data/meta two instances separated, metadata single-writer no consensus) | LSM-Tree + Raft consensus | No external cache middleware, single-transaction atomic solidification |
+| Choice | Type | Mechanism | Core value | Suggested scenarios |
+|---------|------|---------|---------|---------|
+| **Steel (Lisp/Scheme)** | In-process script | Steel bytecode VM | Zero-ambiguity S-expressions for deterministic policy and metaprogramming DSLs | High-risk policy guards, permission routing, complex logic |
+| **Python (embedded via PyO3)** | In-process script | Embedded CPython interpreter (GIL-level capture) | Reuses the world's largest AI / Data ecosystem | Data computation, tokenizers, Numpy / HuggingFace, script business logic |
+| **Nushell** | induction subprocess | Dual-fifo frame protocol (`nu <author.nu>`) | Pipeline / CLI form, no Python environment needed | Ops scripts, data pipelines, external command orchestration |
+| **induction native guest** | Compiled-language subprocess | Frame protocol + induction-guest crate (Rust/C/C++/Zig/Go…) | Compiled performance without wasm conversion, never compiled into the host | Heavy computation, systems programming, process-isolated logic |
+| **Remote effector booth** | Remote node | `Body::Remote` + node pool (effector execution) | Cross-machine or container-isolated execution | Untrusted code, tools with external dependencies, cross-node tasks |
+| **Rust host (engine)** | Host | Tokio runtime + realm / event plane + okm | Scheduling, routing, storage and lifecycle | Gateway embedding, event dispatch, storage, eviction |
+| **Persistence** | Storage layer | One okm engine: memory / Fjall (single directory, no consensus) | LSM-Tree, WAL crash protection, organized by type ns | Booth state, definitions, event plane; SlateDB is config shape only, not landed |
 
 **Key clarifications**:
 
-- **Scripting languages (Steel/Python) are the carriers of a booth's business logic**; each booth chooses one.
-- **Wasm is an isolation runtime**, and its positioning has undergone one expansion:
-  - Its initial positioning was "hosting untrusted third-party code"—the writing language is usually Rust, but the host does not care and only consumes the `.wasm` binary.
-  - As Rust services like k10r and gravity enter the realm in the form of wasm booths, its positioning expanded to **heavily isolated service hosting, and the sole release form for Rust services**: a service is compiled to `.wasm` and uploaded at runtime (`set(lang="wasm", bytes)`), not compiled into the host.
-  - The consequence of compiling into the host: each application forks a copy of aura, adding a service means repackaging, and the platform degenerates into a framework.
-- **The engine does not provide in-process Rust booths**: the framework's own mechanisms (the evictor and the like) are ordinary logic within the realm, and wrapping them into a booth for a roundabout trip is pointless. There is only one way for Rust code to become a booth: compile it to wasm and upload it—not a dylib, not compile-time, not a closure.
-- **Storage does not enter the sandbox either**: the OKM schema that ships with a service is compiled into wasm as-is, the `VirtualStorage` implementation is replaced with frame upcalls (okm-wire frames), and the host-side NestStorage executor carries the physical storage under the app ns prefix allocated by the registry (Krystallizer ADR-0007 storage carrying split; static derive, okm-dynamic not needed).
-- **The wasm carrier ABI has landed**:
-  - Handlers are exported by event name (multiple entry points).
-  - Values cross linear memory as CBOR: the host writes arguments via the guest's `aura_alloc`, calls `(ptr, len) -> i64`, and the return packs `(ptr:u32)<<32|len:u32`.
-  - The ctx bridge host imports are registered in the `aura_host` namespace with a unified signature.
-  - An explicit `interface_schema` export takes priority; otherwise it is inferred from the export manifest.
-  - JSON appears only at the host-side `ResidentSession` boundary; the storage layer and the wasm bridge have zero JSON text.
-- **There is no hard rule on language use**: Steel can write business logic, Python can write strategy, as long as the developer considers it appropriate.
+- **Script languages (Steel/Python) are the booth's business-logic carriers**, one per booth; in-process carriers share the host address space, out-of-process carriers exchange frames.
+- **Wasm is retired (Phase 4.21, ADR-0044)**: the cross-language promise was not fulfilled, fine-grained import denial is not a security boundary, there was no real consumer, and wasmtime was heavy; the wasm channel is removed from the engine. Rust booths ride the **induction native subprocess** (`induction-guest`'s `Guest` builder + typed `Ctx`) or a **remote effector** (`Body::Remote`).
+- **The engine ships no in-process Rust booth**: the framework's own mechanics (the evictor class) are plain realm logic, not booths; Rust code becomes a booth only through out-of-process channels—a native subprocess speaking the frame protocol, or a remote effector node—never compiled into the host binary (ADR-0044).
+- **The carrier boundary is frames; storage does not enter the child**: induction / nushell exchange typed envelopes frame by frame with the host; the wire value format is declared by BoothDef's `encoding` as JSON or acc (`cbor` is the retired input alias, ADR-0064). Persistence only goes through `ctx.store(op)` back to the host's type-ns collections; carriers hold no storage handle.
+- **No hard language restriction**: Steel can write business logic and Python can write policy if the developer prefers.
 
-**Persistence choice supplement**: booth messages have strong **temporal locality**—hot spots concentrate on the most recently written state, SlateDB lands in the memtable / cache as soon as it is written, and cold reads from S3 are triggered only by occasional point queries, which is acceptable. Therefore **SlateDB can replace the "Fjall + Lakehouse" pair** (single source of truth, no flush pipeline); only when the hot path has a hard requirement for in-process ns-μs and reads have no temporal locality does it fall back to Fjall. If strongly consistent distributed replication is needed, do not build it yourself—use FoundationDB / TiKV directly. See [KV Storage Engine](kv-storage-engine-en.md) §Two Distribution Paths / Strongly Consistent Distributed and [Unified Data Layer](unified-data-layer-en.md).
+**Persistence note**: booth messages have strong **temporal locality**—hot spots concentrate on the most recent writes, which is why a future object-storage backend (SlateDB + S3) would be viable. **The current runtime is local Fjall** (single-node autonomy, no data replication); SlateDB exists only as a config shape and its adapter has not landed. If strongly consistent distributed replication is needed, do not build it—use an external system such as FoundationDB / TiKV. See [KV Storage Engine](kv-storage-engine-en.md) and [Unified Data Layer](unified-data-layer-en.md).
 
-**The design rationale for language restriction**: the framework is restricted to three languages—Python/Steel/Wasm—not because it "cannot support more", but to **restrict the AI's generation space**. The quality of AI-generated code is inversely proportional to language complexity—the fewer the languages and the clearer the boundaries, the more reliable the AI-generated code. The component set is closed and finite (an enum gatekeeper + adding components by manually extending the enum), consistent with Aura's booth enumeration design: the AI needs a complete vocabulary to correctly generate JSON, and the number of languages affects judgment accuracy. Not restricting languages looks flexible but in fact pushes the burden of choice onto the AI and the developer—the AI has to pick the optimum among infinite options, and the developer has to debug compatibility among infinite combinations. Restricting languages = reducing cognitive complexity = improving generation quality.
+**The design rationale for carrier restriction**: the framework does not embed arbitrary language VMs; it narrows the extension surface to three carrier channels—in-process Python / Steel, induction protocol subprocesses (nushell and compiled languages), and remote effector nodes. A small, sharp carrier set limits the space of combinations: an AI needs a complete vocabulary to generate correctly; fewer channels mean a smaller contract surface and a smaller error space. A converged carrier surface = lower cognitive complexity = better generation quality.
 
-**The evaluation standard for engines vs applications**: Aura is an engine and platform, not an application. Evaluating an application asks "what problem did you solve" ("just use PostgreSQL" is a reasonable application-layer answer); evaluating an engine asks "what problems can you enable people to solve" (an engine's value lies in the number and complexity of the upper-layer applications it empowers). Evaluating an engine by application standards—"you don't need to build an engine, a horse cart is enough"—is a confusion of levels. An engine's rival is not PostgreSQL but other engines (Akka, Orleans, Tempo). An engine's customer is not the end user but the developer who builds applications with the engine.
+**Engine vs application criterion**: Aura is an engine and a platform, not an application. Judge an application by "what problem did you solve" ("PostgreSQL is enough" is a reasonable application answer); judge an engine by "what can you let people solve" (its value is the number and complexity of applications built on it). Judging an engine by application standards—"you don't need to build an engine, a horse cart will do"—confuses levels. An engine's rivals are not PostgreSQL but other engines (Akka, Orleans, Tempo); an engine's customers are not end users but developers building applications with it.
 
-**The rationale for choosing Steel**: Steel does not have "special status"; it is one of the three languages. But S-expressions have unique engineering value: parentheses `()` physically lock down all scopes and operation boundaries, whereas the "whitespace = semantics" design of whitespace-sensitive languages (Koto, Python) creates unpredictability in team collaboration and Git merges. Steel's zero ambiguity makes AI-generated code more reliable—Lisp's homoiconicity makes Transformers naturally good at generating it, and S-expressions are the syntax the AI is most likely to get right. But Steel has low data density (little code on GitHub), so when the AI writes it bare it hallucinates by invoking intuitions from standard R7RS Scheme—it needs to be constrained with Few-Shot in `CLAUDE.md`.
+**Why Steel**: Steel is not privileged; it is one of the carriers. But S-expressions carry unique engineering value: parentheses `()` physically lock every scope and operation boundary, while whitespace-sensitive languages (Koto, Python) turn "space = semantics" into unpredictability under team collaboration and Git merges. Steel's zero ambiguity makes AI-generated code more reliable—Lisp's homoiconicity suits transformers, and S-expressions are the syntax AI generates most reliably. Steel's data density is low (little code on GitHub), so an LLM writing it raw may hallucinate standard R7RS Scheme intuitions—constrain it with few-shot examples in `CLAUDE.md`.
 
 → See [Embedded Script Language Selection](embedded-script-languages-en.md)
 
-**The simplification path once wasm-gc matures**: Rust → Wasm is already available now (wasm-gc not needed), and async scenarios can be covered by Rust → Wasm. Once wasm-gc lands, languages such as Kotlin/C# will flow into the Wasm ecosystem, further enriching language choices. Steel and PyO3 are unaffected—Steel's S-expression deterministic boundaries cannot be replaced by Wasm; Python is too dynamic and compiling to Wasm is extremely hard or even infeasible, but that is not needed—PyO3's in-process zero-copy call overhead is inherently low, and the interactive mode of executing immediately without compiling is Python's inherent value. See [WASM Unified Runtime](wasm-unified-runtime-en.md).
+**Language extension path**: adding a language does not touch the engine—implement the induction frame protocol and it becomes a native subprocess booth (`induction-guest` provides the Rust `Guest` builder and typed `Ctx`); languages/services that need out-of-process isolation or cross-machine execution run on remote effector nodes. The in-process wasm sandbox VM route is not kept.
 
-**No hard language restriction**: the framework connects external languages through two channels, PyO3 and WASM; in theory any language that can compile to WASM or be called through the C ABI can enter the booth process. The framework has three built-in runtimes—Steel/Python/WASM—but does not prevent users from connecting other languages (such as Lua, Julia) through PyO3's C extension mechanism.
+**One carrier contract**: in-process carriers (Python/Steel) inject the ctx host bridge and collect an implicit schema from `@on` / `on`; out-of-process carriers (nushell / induction native) write `interface_schema` by hand or assemble it with the guest builder. Both paths converge in `carrier::introspect` into `{receives, wildcard_receives, hooks, lifecycle, storage}`, and the same ctx names (`ctx.emit`, `ctx.store`, `ctx.invoke`, …) use the same wire shape in every language; only the call form differs (a Python ctx object, Steel dotted symbols, or frames from a subprocess).
 
-**External calls**: the framework provides synchronous calls through `ctx.invoke()` + a unified call registry (see the aura repository [`docs/design/realm.md`](https://github.com/orbsh/aura/blob/main/docs/design/realm.md) §ctx.invoke unified call primitive). The Host governs the call lifecycle (timeout, auditing, observability), and Fluxora handles HTTP requests. Booths do not call external systems directly through PyO3—that bypasses Host governance. In-process calls (PyO3/WASM) always take priority over cross-process calls.
+**External calls**: the framework provides controlled direct calls through `ctx.invoke()` / `engine.call` (see [`docs/design/realm.md`](https://github.com/orbsh/aura/blob/main/docs/design/realm.md) §7). The host governs call lifecycle (deadlines, failure values, stop bits, interrupts); external durable data is reached through the `ctx.resource` grant surface (git / object / archive / sql), where SQL is a query against remote PostgreSQL and bytes never pass through the aura engine; HTTP/WS access and push belong to the gateway (prism etc.)—the engine embeds no HTTP server.
 
-**Streaming calls (iterate)**: the fourth primitive alongside emit/on/invoke (ADR-0034): `ctx.iterate(target, handler, args)` returns a cursor and pulls typed envelopes one by one (ADR-0036 unification: `done` is always boolean, non-terminal carries `item`, terminal may carry `value`—invoke is a 1-stream that terminates on the first round, and `ctx.invoke` is its value-taking sugar)—termination, backpressure, and consumer liveness are built into the pull structure, not conventions. The producer form branches by language: python writes a `yield` generator (the framework parks and drives it; exhaustion means done); steel/wasm/bgi (nushell's PTY carrier has been retired, and nu booths take the bgi dual-fifo form) have no host that can drive a generator, so the handler writes envelopes explicitly (a Rust-wasm guest maps `Iterator` within module state). The consumer form likewise branches by language: python scripts use the native `ctx_iterate(...)` generator (break auto-disposes), Rust uses a cursor, and the rest pull until done; each pull is a hot call riding the existing call machinery (streams are not persistent and not replayable—for at-least-once, use events). Motivating scenario: a provider booth (python `httpx.stream` consuming SSE → yield per token) is consumed by a sibling wasm booth, implementing ADR-0031 "external access belongs to booth code".
+**Streaming calls (iterate)**: the fourth primitive beside emit / on / invoke (ADR-0034): `ctx.iterate.start / next / dispose` returns a cursor and pulls typed envelopes one by one (ADR-0036 unified: `done` is always boolean, non-terminal carries `item`, terminal may carry `value`; invoke is a 1-stream terminating on its first round). Termination, backpressure and consumer liveness are built into the pull structure, not conventions. Producer form branches by carrier: Python writes a `yield` generator (the host parks and drives it; exhaustion is done); Steel / nushell / induction native handlers write envelopes explicitly. `stream_id` belongs to the initiating instance; streams do not cross instances and are not persistent—eviction or realm destruction drops them (use durable events for at-least-once). Motivating scenario: a provider booth (Python `httpx.stream` consuming SSE → yielding per token) consumed by a sibling booth, implementing ADR-0031 "external access belongs to booth code".
 
-**Layering for AI Agent/Harness scenarios**:
+**AI Agent/Harness tiers**:
 
-An Agent's logic is divided into two layers—the orchestration layer and the tool layer—implemented in different languages:
+Agent logic splits into two layers—orchestration and tooling—implemented in different languages or carriers:
 
-- **Agent main loop (Wasm/Rust)**: receive → LLM call → tool call → return. Stable, performance-first. A Wasm booth calls `ctx.invoke()` through a host function; the Host performs the async operation while the Wasm is suspended, transparently to the Wasm.
-- **Tool integration** has two modes:
-  - **Skill-based**: all tools go uniformly through the `perform()` interface—structured, composable, discoverable. Built-in operations (file I/O, network requests, HTTP clients) and business logic are all encapsulated as Skills, and the Agent calls them through a unified interface. Emergent Skills are automatically clustered through high-weight subgraphs in graph-memory, and the Agent discovers and calls them at runtime.
-  - **Non-Skill-based**: direct host functions (Rust/Wasm) + scripts (Python). Lightweight scenarios that do not need the overhead of the Skill framework. General stable operations go through host functions, and business-specific logic is registered via invoke.toml.
+- **Agent main loop**: receive → LLM call → tool call → return. Stable, performance-first. The in-tree agent components are gravity (turn executor) driving tools through remote effectors; tool calls land on host-provided controlled surfaces.
+- **Tool access** has two modes:
+  - **Skill-based**: all tools expose `perform()`—structured, composable, discoverable. Built-in operations (file I/O, networking, HTTP clients) and business logic are wrapped as Skills; an agent calls them through one interface. Emergent Skills cluster from high-weight subgraphs in graph-memory and are discovered and called at runtime.
+  - **Non-Skill-based**: direct host functions + scripts (Python / Steel / native guest). Lightweight scenarios without Skill framework overhead. General stable operations go through host functions; business-specific logic goes through registered tools/booths.
 
-The Agent main loop runs in a single booth instance (instance key = session_id). Tool calls within the same session are serial (the booth's single-threaded semantics), and different sessions run in parallel. After handling a request, the Agent enters `on_sleep`, the state is flushed to Fjall, and memory drops to zero (Scale-to-Zero). When the next message arrives, `on_wake` activates and restores it. Streaming output is implemented by frequently emitting `agent.stream` events, which Fluxora converts into SSE/WebSocket pushes.
+An agent's booth instance serializes by session_id (tool calls serial within a session, sessions parallel). State lands in the collections the type declares, in okm/Fjall; idle time reclaims residency through `__sleep` (Scale-to-Zero), and the next message rebuilds via `__wake`. Streaming output emits events frequently; the gateway (prism) turns them into SSE/WebSocket pushes.
 
-The main loop itself can be further shrunk into a pure function—the session is the data: the booth fetches the complete session from the memory system by `session_id` → runs a turn → stores the session; session persistence and restoration all sink into the memory system, and the booth is stateless between two calls, with `on_sleep`/`on_wake` degenerating into two actions, fetch and store. The loop no longer holds session state and does not rewrite history; all function calls are ordinary records to it. The trimming of the tool-call format happens at the serialization view layer of the memory system, and the storage layer is always complete.
+The main loop can shrink further into a pure function—session as data: the booth fetches the full session from the memory system by `session_id` → runs a turn → stores it back; persistence and recovery sink into the memory system, and the booth is stateless between calls, so `__sleep`/`__wake` reduce to load/store. The loop no longer holds session state or rewrites history; every function call is just a record to it, and tool-call formatting is trimmed in the memory system's serialization view while storage stays complete.
 
-The complete component architecture of the stateless Agent is written up separately: the loop component (Gravity), the entry point (Prism), the executor (Effector, in both embedded and remote executor forms), the skill emergence loop, and the transport verdict—see [Stateless Agent Architecture](stateless-agent-architecture-en.md); for the memory-side design, see Krystallizer ADR-0006 (stateless Agent integration).
+The full stateless-agent component architecture lives separately: loop (Gravity), entry (Prism), executor (Effector—embedded and remote forms), skill emergence loop and transport rulings; see [Stateless Agent Architecture](stateless-agent-architecture-en.md). Memory-side design: Krystallizer ADR-0006.
 
-Tools and Skills are not static files but subgraphs in graph-memory with a high tool index—usage data automatically clusters to emerge Skill boundaries; at runtime the Agent discovers relevant Skill edges through vector search and injects them into the context ordered by weight.
+Tools and Skills are not static files but subgraphs with high tool indices in graph-memory—usage data clusters emergent Skill boundaries, and the agent runtime discovers relevant Skill edges via vector search and injects them by weight.
 
 #### 2.1.1 Multi-Skill Orchestration: Pipeline as Code
 
@@ -278,138 +271,43 @@ async fn run_pipeline(yaml: &str) -> Result<Value> {
 
 **Prerequisite**: each Skill's interface declaration needs explicit input/output schemas (structured parameter definitions) so that the Runner can validate the data flow in the pipeline. The current Skill's perform() interface already has parameter type declarations; the output schema needs to be added.
 
-### 2.2 Polyglot Gateway: Pure Rust Hybrid Booth Implementation
+### 2.2 Carrier Model: In-Process Embedding and Out-of-Process Frame Protocol
 
-Embed all four embedded language runtimes into the same Tokio async booth instance to create a multimodal hybrid execution environment. The entire call process is streamed and interwoven entirely in process memory (In-Memory):
+A booth's body is executed by a carrier. There are three channels, all sharing the same ctx surface and `interface_schema` introspection: in-process embedding (Python / Steel), induction frame-protocol subprocesses (nushell `def main [req rep]` over dual fifos, and native guests), and remote effector nodes (`Body::Remote`). The carriers come from the effector runtime—one carrier set serves embedded aura booths and standalone effector nodes alike.
 
-```rust
-// src/main.rs
-use std::collections::HashMap;
-use tokio::sync::{mpsc, oneshot};
+- **In-process**: Python (PyO3) and Steel share the host process address space. The carrier injects the ctx host bridge and automatically collects the implicit `interface_schema` from `@on` / `on`, then merges it field-wise with any explicit declaration. A call is an in-memory function call with no IPC; a script exception becomes an error value, never a host panic.
+- **Out-of-process frame protocol**: induction subprocesses exchange typed envelopes frame by frame with the host (ADR-0035 / 0036). Nushell takes the `def main [req rep]` dual-fifo form; compiled languages such as Rust / C / C++ / Zig / Go enter through `induction-guest`'s `Guest` builder and typed `Ctx` (the handler registry doubles as the schema; zero aura dependency), or write the schema by hand. Each process carrier's BoothDef declares `encoding` (0 = json, 1 = acc; `cbor` is only the retired input alias, ADR-0064). Values cross as frames; storage never enters the child.
+- **Remote effector**: `Body::Remote { node_alias, language, source, encoding, requires }` runs the booth on a node-pool member joined to the venue (ADR-0031 / 0053). Code is referenced by `code_base_url + sha256` (ADR-0027); only a realm configured with `code_base_url` can deliver remote types. Node connections correlate calls by request id, so a node pool shared across realms never loses replies; a job's temporary realm sees only the nodes its placement allows (ADR-0051).
 
-// 1. Bring in the various new and traditional embedded language runtimes
-use steel::steel_vm::engine::Engine as SteelEngine;           // Lisp
-use wasmtime::{Engine as WasmEngine, Store, Module, Instance}; // Wasm Core
-use pyo3::prelude::*;                                          // Python 3
+Current language shapes are documented in [`docs/design/booth-api.md`](https://github.com/orbsh/aura/blob/main/docs/design/booth-api.md) (signatures and host functions). A Python booth looks like:
 
-// Define the multilingual task scheduling protocol
-#[derive(Debug)]
-pub enum PolyglotTask {
-    RunLisp { script: String, input: Vec<u8>, respond: oneshot::Sender<Vec<u8>> },
-    RunWasm { bytecode: Vec<u8>, input: Vec<u8>, respond: oneshot::Sender<Vec<u8>> },
-    RunPython { code: String, func: String, input: Vec<u8>, respond: oneshot::Sender<Vec<u8>> },
-}
+```python
+@on("add_to_cart", key="user_id")   # instance key declared on the decorator
+def add(args):
+    ctx.store(json.dumps({"collection": "counters", "op": "put_document",
+                          "key": {"id": 1}, "doc": {"visits": 1}}))
+    return {"added": True}
 
-pub struct MasterAgentBooth {
-    agent_id: String,
-    receiver: mpsc::Receiver<PolyglotTask>,
-    memory_context: ciborium::Value, // dynamic structured state, a CBOR Value tree
-}
+@on("order.*")                      # prefix wildcard, singleton instance
+def audit(args):
+    return None
 
-impl MasterAgentBooth {
-    pub fn new(agent_id: String, receiver: mpsc::Receiver<PolyglotTask>) -> Self {
-        let mem = ciborium::Value::Map(vec![
-            ("agent_status".into(), "active".into()),
-            ("engine_version".into(), "2026.06".into()),
-        ]);
-        Self { agent_id, receiver, memory_context: mem }
-    }
-
-    pub async fn run_loop(mut self) {
-        while let Some(task) = self.receiver.recv().await {
-            match task {
-                PolyglotTask::RunLisp { script, input, respond } => {
-                    let res = self.exec_steel_lisp(&script, &input);
-                    let _ = respond.send(res);
-                }
-                PolyglotTask::RunPython { code, func, input, respond } => {
-                    let res = self.exec_embedded_python(&code, &func, &input);
-                    let _ = respond.send(res);
-                }
-                // Wasm can also be spun up, executed, and released in memory following this pattern
-                _ => {}
-            }
-        }
-    }
-
-    // =================================────────────────====================
-    // Engine A: Steel Lisp (the strategy brain, using parenthesis boundaries to prevent errors)
-    // =================================────────────────====================
-    fn exec_steel_lisp(&self, script: &str, input: &[u8]) -> Vec<u8> {
-        let mut vm = SteelEngine::new();
-        // Take agent_status out of the CBOR Value
-        let status = self.memory_context.get("agent_status")
-            .and_then(|v| v.as_text()).unwrap_or("idle");
-        vm.register_value("current-status",
-            steel::steel_vm::as_values::AsRefSteelVal::as_ref_steel_val(status).unwrap());
-        // input is CBOR-encoded dynamic data; the Host decodes it and injects it
-        let input_val: ciborium::Value = ciborium::from_reader(input).unwrap();
-        vm.register_value("input-raw", /* ... */);
-        match vm.run(script) {
-            Ok(out) => {
-                let result = out.last();
-                // return the CBOR-encoded output
-                let mut buf = Vec::new();
-                ciborium::serialize(&result.to_string(), &mut buf).unwrap();
-                buf
-            }
-            Err(e) => {
-                let mut buf = Vec::new();
-                ciborium::serialize(&format!("Lisp Error: {:?}", e), &mut buf).unwrap();
-                buf
-            }
-        }
-    }
-
-    // =================================────────────────====================
-    // Engine B: PyO3 Python (reuse the AI/data ecosystem; embedded memory throughput with no process friction)
-    // =================================────────====================
-    fn exec_embedded_python(&self, code: &str, function_name: &str, input: &[u8]) -> Vec<u8> {
-        Python::with_gil(|py| {
-            let status = self.memory_context.get("agent_status")
-                .and_then(|v| v.as_text()).unwrap_or("idle");
-
-            let activators = PyModule::from_code_bound(py, code, "agent_script.py", "agent_script");
-            match activators {
-                Ok(module) => {
-                    // input is CBOR-encoded dynamic data
-                    let input_val: ciborium::Value = ciborium::from_reader(input).unwrap();
-                    // The Host converts the CBOR Value into a Python dict and passes it in
-                    let py_input = cbor_to_pyobj(py, &input_val);
-                    let args = (status, py_input);
-                    if let Ok(func) = module.getattr(function_name) {
-                        if let Ok(py_res) = func.call1(args) {
-                            // convert the return value back to CBOR encoding
-                            let result_val = pyobj_to_cbor(py, &py_res);
-                            let mut buf = Vec::new();
-                            ciborium::serialize(&result_val, &mut buf).unwrap();
-                            return buf;
-                        }
-                    }
-                    let mut buf = Vec::new();
-                    ciborium::serialize(&"Python execution failed", &mut buf).unwrap();
-                    buf
-                }
-                Err(e) => {
-                    let mut buf = Vec::new();
-                    ciborium::serialize(&format!("Python VM Error: {:?}", e), &mut buf).unwrap();
-                    buf
-                }
-            }
-        })
-    }
-}
+def interface_schema(args=None):    # optional; merged field-wise with the derived schema
+    return {"lifecycle": {"idle_ttl": "5m"}}
 ```
+
+At **registration** the host calls `carrier::introspect` once: in-process carriers assemble the implicit schema from decorators / `on` builtins; out-of-process carriers read the script's `interface_schema` or assemble it from the guest builder; the result merges into one `{receives, wildcard_receives, hooks, lifecycle, storage}` value persisted in BoothDef. The execution path never introspects again.
 
 ### 2.3 Completely Breaking the NoSQL Hangover: The "Monolithic Relational Last Stand" Under Multilingual Hybrid
 
-Many trend-following architects, on seeing that this scheme supports multiple embedded languages, immediately react: "So do I have to build a complex state-synchronization layer, or introduce an external in-memory database, for these languages to share data?"
+Architects seeing multiple embedded languages and out-of-process carriers often ask: "do I need a complex state synchronization layer, or an external in-memory database so these languages can share data?"
 
-**No. This is precisely where the architecture is most clear-headed and most lean:**
+**No. This is precisely the clearest, leanest part of the architecture:**
 
-- **Unified memory space**: the Steel VM, Wasmtime, and Python's PyO3 are all compiled into the memory address space of the same Rust process, either as dynamic links or as C-Binding statics. Booth state lives in the type declaration's collections (ADR-0026 §3); an instance is a document within the type ns, and the document's dynamic segment is read and written field by field; the languages bridge through the ctx.store.emit instruction—after parsing the instruction the Host reads and writes the type's ns, converts to each language's native types, and injects them into the VM. In-process calls, no cross-process IPC, no network serialization overhead.
+- **State has one source of truth**: whether it is Python / Steel embedded in-process or nushell / a native guest in a subprocess, booth state lives in the **collections the type declares** (ADR-0026 §3). The type ns is a real okm namespace (`100 + booth_id`); an instance is a document inside it, and the document's dynamic segment is read and written field by field. Languages bridge through `ctx.store(op)` instructions; the host parses them, executes against the type ns, and converts results into the language's native types. Cross-type access is structurally unexpressible. There is no second per-language in-memory database and no replica to synchronize.
+- **In-process carriers share host memory; out-of-process carriers use frames**: Python / Steel run in the host process with no IPC; induction / nushell subprocesses exchange frames with values encoded at the boundary (JSON or acc). Neither form changes state ownership: state lives in the type ns in okm, not inside the carrier.
 
-**State is stored separately by collection/document**: booth state is not a single large CBOR blob but is organized by the collections declared by the type:
+**State is stored by collection/document**: booth state is not one blob; it is organized by the collections the type declares:
 
 ```
 type ns (allocated at registration) /
@@ -418,293 +316,226 @@ type ns (allocated at registration) /
   settings/{instance_key}  = {...}
 ```
 
-The handler emits read/write instructions on demand, without loading collections it does not need:
+A handler reads and writes on demand through `ctx.store(op)` without loading collections it does not need:
 
 ```python
-def handle(ctx, user_message=None):
-    if user_message:
-        # Only read history in this type's collections, without touching other collections
-        recent = ctx.store.emit(get_document("history", ctx.self_id.key))
-
-        recent["records"].append(new_record)
-        ctx.store.emit(put_document("history", ctx.self_id.key, recent))
-
-        # Already flushed to disk (WAL + memtable)
+def handle(args):
+    # read only counters in this type's collections, touching nothing else
+    got = ctx.store(json.dumps({"collection": "counters", "op": "get_document",
+                                "key": {"id": 1}}))
+    ctx.store(json.dumps({"collection": "counters", "op": "put_document",
+                          "key": {"id": 1}, "doc": {"visits": got["visits"] + 1}}))
 ```
 
+The op set is `put_document`, `get_document`, `delete_document`, `put_fields`, `get_fields`, `delete_fields`, `scan` (by a declared index) and `reduce_get` (by a declared reduce group); a collection name must be declared in the type's `interface_schema.storage.collections`, otherwise execution returns an error.
 
-- **The dynamism of the data payload**: a booth's input/output is `ciborium::Value` (an in-memory value tree) in-process, with zero serialization. At cross-language boundaries (Steel/Python/Wasm VM) it is serialized to CBOR `Vec<u8>`—the schema is not fixed and supports nested objects, arrays, numbers, and booleans. Steel Lisp, Python (the cbor2 library), and the Rust Host can all encode and decode it. Unlike Postcard (which needs compile-time Rust types), CBOR is self-describing and suited to cross-language dynamic data exchange.
+- **A dynamic value model**: storage holds okm native values (`okm_value::Variant`, not serialized text, ADR-0018); the in-process payload is a decoded dynamic value tree, and across a process-carrier boundary it travels as JSON or acc according to the declared encoding. JSON appears only on the readable path; storage and the acc link carry zero JSON text. Unlike formats that need compile-time Rust types (Postcard), the value model is self-describing and suits cross-language dynamic data.
+- **Atomic persistence**: `ctx.store` instructions land in the type's okm collection through the host; Fjall's WAL + memtable handle high-frequency small writes. Definitions, code blobs, event queues, cursors and metadata share the same okm instance (ADR-0025 Plan A). **User data (including login state) stays on its home node and is not globally synchronized**: a user logging into another node does not see its history there; nodes authenticate via the well-known protocol, and the engine does not replicate or run consensus.
 
-**CBOR improvement direction**: the current CBOR key name has overhead in high-frequency small-message scenarios—every field carries a full string key name. Improvement directions: eliminate the key-name overhead (key-name indexing or column-family-style storage), with a dynamic columnar layout (similar to an LSM-Tree's column-family design), but without dragging down query performance. This is an engineering optimization, not an architectural change—the choice of CBOR as the cross-language data-exchange format is unchanged; only the encoding efficiency improves. Note: this is not heading in the direction of "schema constraints" (Rust struct state is already type-safe), but compressing the encoded size while preserving dynamism.
+**No multi-round RTT over the wire, no volatility risk of an external cache, no multi-database synchronization bug.**
 
-- **Atomicity of state flushing**: in one round of interaction, the multiple languages write the WAL to disk through the `ctx.store.emit` instruction (ADR-0026 §3: state lives in the collections declared by this type, and an instance is a document within the type ns). Fjall's LSM-Tree naturally supports high-frequency small writes. Booth state is written to local Fjall (not over the network path); metadata (booth registration, routing, this node's configuration) is written to the meta table inside the data-plane okm instance (booth Def, ADR-0025), with a single-writer control plane + node cache—**user data (including login state) is bound to its owning node and is not globally synchronized**: if a user logs in on another node, that node does not have their historical data, and across nodes only identity is authenticated by the well-known protocol.
-
-**There is no multi-round RTT consumption over the wire, no volatility risk of an external cache, no distributed bugs from multi-database synchronization.**
-
-Rust builds the exoskeleton, Lisp locks the boundaries, Python plugs into the ecosystem, Wasm isolates the black boxes, and the persistence layer uses Fjall/SlateDB (data/meta two instances separated).
+Rust builds the exoskeleton, Python / Steel embed the business logic, induction subprocesses carry pipelines and compiled languages, remote effectors carry isolation and cross-machine execution, and persistence uses one okm instance (local Fjall / memory for tests).
 
 
 ## 3. Storage Architecture
 
-The storage layer makes the engine pluggable through traits—the storage engine (KV read/write) and the distribution layer (multi-node coordination) combine orthogonally. Key points:
+There is one storage surface: one okm engine instance. The event plane, booth definitions and code blobs, booth state, the realm table, durable timers and resource grants all live there. Storage is no longer a set of pluggable trait tracks—`aura-realm` binds okm's `VirtualStorage` / `Collection` directly. The engines that exist are `memory` and `fjall`; `slate` has only a config shape (`EngineConfig::try_from` rejects it by name, adapter not landed).
 
-- **Dual-track implementation**: `FjallEngine` (local NVMe, synchronous I/O wrapped via spawn_blocking, sub-millisecond latency for private deployments) and `SlateEngine` (SlateDB → S3, inherently async, cloud-native stateless compute)
-- **A single API**: `ctx.store.emit` (booth state, the collections declared by this type, not over the network path—ADR-0026 §3); the registry/shard map and the like are internal engine structures and do not expose a read/write surface to booths (ADR-0025)
-- **Starting single-node ≠ a distributed fate**: Fjall starts single-node and data is not replicated; SlateDB+S3 is the cloud-native mode; metadata introduces no consensus—each node is independent, the control plane is single-writer; cross-node evolution follows the federation form (well-known protocol authentication)
-- Booth state has strong temporal locality (hot spots concentrate on the most recent writes); a SlateDB memtable hit makes cold reads from S3 acceptable, and it can replace the "Fjall + Lakehouse" pair
+- **One engine, one directory, one keyspace**: a fjall database opens one `aura_mq` keyspace shared by all persisted realms, isolated by realm id's `[u32 BE]` prefix (ADR-0050). The root `realms` table (ns 256) stores realm rows, a by-name index and the id watermark; `open` creates on miss, destroy deletes the row and the prefix range, and ids never rewind or reuse. Temporary realms (dispatch job scope) get a separate in-memory engine, no row, no prefix (ADR-0051).
+- **Type ns and collections**: each booth type gets an id from `BoothName` (ns 30) and a real data ns `100 + id`; definitions live in `BoothDef` (ns 31, with the schema in a dynamic segment), code in content-addressed `CodeBlob` (ns 32, sha256 deduped). The only state API is `ctx.store` over the type's declared collections (ADR-0026 §3); there is no second per-instance state interface.
+- **Native values and two layouts**: storage values are okm native values (nTLV / `okm_value::Variant`), not text; framework tables are compile-time derive static collections, booth collections are runtime `okm-dynamic` `DynamicCollection`s, and both write the same bytes (okm byte-equality). Low keyspace bands are fixed: event plane 20–29, meta plane 30–39, booth types from 100, root table 256; the full layout is in [`docs/design/event-flow.md §7`](https://github.com/orbsh/aura/blob/main/docs/design/event-flow.md).
+- **No consensus, no replication**: the engine is single-node autonomous (federation ruling ADR-0013); metadata, events and state live in one data-plane okm instance (ADR-0025 Plan A) with a single-writer control plane; nodes federate through well-known authentication. External durable data goes through the resource grant surface (`Grant` ns 36 / `ResourceSecret` ns 38: git / object / archive / sql), not the engine store.
+- **Why an embedded KV**: booth state is point lookups + indexed prefix scans + reduces; embedded Fjall removes the external SQL/Redis process boundary, double cache, connection pool and ops surface, and keeps state on disk after eviction (so Scale-to-Zero holds). SlateDB + S3 remains an unlanded direction in the config shape (temporal locality makes it viable), not the current runtime.
 
-For complete design details (trait signatures, the AuraCollection binding container, the distribution layer, configuration evaluation, multimodal routing), see the **aura repository [`docs/design/storage.md`](https://github.com/orbsh/aura/blob/main/docs/design/storage.md)**.
+For complete mechanisms see **the aura repository [`docs/design/storage.md`](https://github.com/orbsh/aura/blob/main/docs/design/storage.md)**.
 
 
 ## 4. Serialization Protocol Analysis and Comparison
 
-→ See [Serialization Protocol Comparison](serialization-protocol-comparison-en.md)
+→ See [Serialization Protocol Analysis: IDL vs Code-First](serialization-protocol-comparison-en.md)
 
-### Aura's Layered Serialization Strategy (updated 2026-06-20)
+### Aura's Layered Value Strategy (updated 2026-12-26)
 
-| Layer | Serialization format | Rationale |
-|------|-----------|------|
-| **Booth state persistence (Fjall)** | CBOR | Dynamic structured data, self-describing, cross-language (Steel/Python/Rust) encode/decode |
-| **Booth input/output payload** | `ciborium::Value` (in-process) / CBOR bytes (across boundaries) | In-process it is an in-memory value tree, zero serialization; when persisting/replicating/externally delivering it is serialized to CBOR bytes |
-| **Raft metadata (LogId, etc.)** | Postcard | Used only by external strongly consistent schemes (TiKV, etc.); this architecture has no consensus layer by default |
-| **Analytical query path** | Arrow IPC | Columnar alignment; after reading from Fjall, Polars zero-copy casts to a DataFrame |
-| **KV value read-only point query (candidate)** | rkyv | Pure Rust mmap zero-copy, O(1) point query; only for the in-process hot path, while cross-language/egress still goes CBOR/Arrow (see the serialization document, scheme B3 landing boundary) |
-| **Cloud long-term memory Lakehouse** | Lance | Embedded vector and inverted indexes, native support for streaming retrieval from remote S3 |
-| **Massive cold-history hibernation** | Parquet | High-compression cold storage |
-| **UI ↔ Gateway** | CBOR | Cross-language (WASM), self-describing |
+| Layer | Representation | Reason |
+|------|------|------|
+| **Booth state and indexes (okm / Fjall)** | okm native values (nTLV / `okm_value::Variant`) | Values are not serialized text; schema is fixed at compile or registration time; field-level access and indexes share one encoding |
+| **Engine metadata (BoothDef / EventRoute / queue rows, etc.)** | okm table rows (fixed-width key segments + native values) | Same okm instance as booth state, no second storage surface; layout in event-flow §7 |
+| **Process-carrier boundary (induction / nushell subprocess)** | One value per frame: JSON text or acc binary (BoothDef.encoding 0 / 1; `cbor` is the retired input alias) | acc is compact and carries byte cells, JSON is readable and debuggable; both ends share the frame protocol and decode self-described values |
+| **Gateway ↔ client (prism etc.)** | The connection negotiates JSON or acc (WS subprotocol `accrete-json` / `accrete-acc`, default json); content envelope `$acc` carries base64 bytes | Browsers and debug clients use JSON, internal/high-rate links use acc; transcoding happens only at the gateway's content funnel (`ui::decode_content`) |
+| **External resources (git / object / archive / sql)** | Whatever format the external store uses | Bytes never traverse the aura engine; `sql` supports remote PostgreSQL only and returns `{columns, rows, rows_affected}` |
 
-**Core principle**: technology should not be red tape that ties developers' hands. Only by seeing the boundaries of the physical hardware clearly and removing needless IDL nesting can the Aura engine run efficiently between multi-core CPUs and NVMe.
+**Core principle**: the value is a self-describing dynamic model with no external IDL. Storage uses okm native encoding; process boundaries use acc (compact binary) and JSON (readable, easy in any language). There is no CBOR dependency and no per-message serde struct burden. Analytical columnar paths are not built into the engine—columnar analysis belongs to an external store or a dedicated booth (see [Arrow Unified HTAP Engine](arrow-unified-htap-engine-en.md) for the design discussion).
 
 ---
 
 
 ## 5. Realm Model: Inter-Booth Interaction and the External World
 
-The realm (Event Realm) is the event space inside the engine: booths do not address each other directly but interact through `emit(name, data)` / `on(name, fn)`—the emitter does not care who handles it, and the handler does not care who emitted it. The event name is the reference, and the instance key is the instance locator. Key points:
+The event realm is the communication space inside the engine: booths do not hold each other's addresses; they publish with `ctx.emit` and subscribe with `@on` / `ctx.on`; direct calls (`ctx.invoke`) and streams (`ctx.iterate`) are explicit point-to-point paths outside the event queue. External HTTP/WS enters through a gateway (prism etc.), which turns requests into emit / call; the engine embeds no HTTP server.
 
-- **The ctx boundary** (ADR-0043): ctx is the host-provided global namespace object for the script's names (bound once at load time, alive for the session)—`ctx.invoke / ctx.emit / ctx.store / ctx.iterate / ctx.timer.* / ctx.queue.* / ctx.schema / ctx.on / ctx.receives`; the payload goes in the handler parameter position (the natural reading of gRPC's `func Foo(ctx, req)`), and `ctx.return` does not exist (the entry point returns natively). `ctx.on` is the registration primitive (`@on`/`on` are its sugar), **legal only during activation** (a phase gate—calling it in the handler phase = an error value); the `__sleep`/`__wake` lifecycle hooks are folded into its reserved names (entering the schema hooks array, not going through MQ routing). On the Rust side, `Handler = Fn(&Ctx, Value)`—ctx is a long-lived global borrow, not a value the handler holds or threads through
-- **interface_schema()**: derived from the `@on` decorator (receives: event name → key field; wildcards go into wildcard_receives)—emits are not declared, not collected, not validated (ADR-0012): the receiver set is a runtime fact, and an emit with no subscriber falls into the dead-event ring, which is the observable audit surface
-- **Instantiation and sharding**: the same instance key is serial (state consistency), different keys are parallel; **data follows its owning node (the federation verdict)**—the instance key scope is internal to the node, with no global placement and no cross-node resharding
-- **Cross-Partition queries**: projection booths (continuous aggregation, recommended) / Arrow HTAP (ad-hoc columnar scans)
-- **Unified call model**: `ctx.invoke()` is the only governed call surface; a cold call (reaching a human/external system) waits without entering park, writes a suspension event to the event stream, and `resolve_call` re-enters
-- **Delivery semantics**: in-process events are causally ordered; there is no consensus layer—cross-node follows the federation form, and inter-realm messages are explicitly addressed (no global event ordering); for the physical basis and scale quantification, see [Distributed Collaboration Topology](distributed-collaboration-topology-en.md) §2
-- **Persistent event queue (ADR-0014)**: the storage form of event delivery is an okm embedded persistent partition (`[mq-data][event][part_id][time]` + `[mq-cursor][event][part_id][booth]`), not an in-memory channel—emit flushes to disk immediately (passive saving and the active saving of booth state are dual tracks of the same engine), backlog during instance eviction is delivered as usual after reactivation (scale-to-zero does not drop triggers), slow-consumer backlog is visible and can "skip to latest" (a skip-to-now fallback valve), and N subscribers = one partition + N cursors (the N copies of a per-booth mailbox structurally disappear). **Retention = the minimum watermark of active subscribers** (the denominator comes from the routing registry; stale cursors do not pin the watermark; the backlog depth is a real-time count from an okm reduce over the mq-data prefix); the queue is a buffer, not storage—at-least-once holds only while the subscriber stays registered, and booth state (type collections) is the durable truth. "No queue component" means no external heavyweight queue; an embedded persistent partition is the natural form of passive event saving. The current implementation is a broadcast transitional form, with the persistence rewrite in 4.5c step 2b
+- **A realm is an isolation boundary**: a realm owns its type registry, routes, queues and cursors, booth state, timers and resource grants. Its identity is a `RealmRow` (root ns 256) and its key prefix is `[u32 BE id]`; a `NamedRealm` handle is prefix-bound at construction, so cross-realm access is unexpressible (ADR-0050). `main` is an ordinary persisted realm (created with id 1 on an empty store); other realms open by name (open creates; destroy deletes the row and prefix range; ids are never reused) and realms never nest. Temporary realms are minted by `RealmSet::create_ephemeral` (uuidv7, in-memory store, no row, no prefix) so a dispatch job can carry declarations with it (ADR-0051).
+- **Types and instances**: `BoothType` is the blueprint (name, body, receives, lifecycle, hooks); an instance is located by `InstanceId { booth_type, key }` where `key: InstanceKey` is `Singleton` or `Named(String)` (ADR-0042). One instance key serializes, different keys run in parallel; **the instance key answers "who serializes this message"; storage isolation is by type ns** (one type per ns, instances are documents, ADR-0026). Key-choice principles are in [partitioning](partitioning-en.md); **data follows its home node (federation ruling)**—instance keys are node-local, with no global placement or cross-node resharding.
+- **The ctx boundary** (ADR-0043): ctx is an ambient namespace bound once at load—`ctx.self`, `ctx.origin`, `ctx.receives`, `ctx.emit`, `ctx.on` (activation phase only; `@on` / `on` are its sugar; `__` prefixes are the reserved `__sleep` / `__wake` / `__on_timer` hooks), `ctx.store`, `ctx.schema`, `ctx.resource`, `ctx.invoke`, `ctx.queue.depth / skip_to_head`, `ctx.timer.register / cancel`, `ctx.iterate.start / next / dispose`, `ctx.dispatch`, `ctx.stop.poll / clear`. Payloads ride the handler argument position; `ctx.return` does not exist (handlers return natively). Host → script names live under ctx; script → host is a handler / `interface_schema` plus the `@on` / `ctx.on` registration primitive.
+- **interface_schema()**: optional; derived from `@on` / `on` builtins and merged field-wise with explicit declarations—`receives` (event → key / resolve scan / entry / auth / transient), `wildcard_receives` (prefix + `*`, singleton by default), `hooks`, `lifecycle` (idle_ttl / max_exec / concurrency / cron), `storage` (collection schemas). emits are not declared, collected or validated (ADR-0012): the receiver set is a runtime fact, and an emit with no subscriber falls into the dead ring as an audit surface. The host introspects once at upload and persists the schema in BoothDef; boot reloads it from the row, and execution never introspects.
+- **Durable event plane (ADR-0014 / 0038 / 0039)**: events are deduped by `(concrete event name, slice)` into `MqData` (ns 22). A slice is an `InstanceKey` resolved in three shapes: singleton, payload field (`key`), or access-method scan (`resolve` fanning out by an index). Multiple types subscribing to one event are multiple `EventRoute` rows with per-type cursors over one data row; `MqCursor` (ns 23) is owned by the **type** (not the instance), so one instance serializes and instances parallelize. The watermark is the minimum cursor among active subscribers (the denominator comes from the persisted route registry); writes compact rows below it. A cursor inactive beyond global `cursor_ttl` (default 30 days) leaves the denominator and its backlog is forfeited (the cursor row stays, avoiding replay). Delivery has two classes: durable (MQ row + cursor, replayable) and transient (no row, no watermark advance, handed straight to the target instance's queue, at-most-once). `ctx.queue.depth` reads the live `Count` reduce; `skip_to_head` is the relief valve. The dead ring is a bounded in-memory ring cleared on restart, recording `NoRoute` / `BrokenRoute` / `MissingKeyField` / `NoTarget` / `AppendFailed` / `DeliveryFailed`.
+- **Unified call model**: `ctx.invoke` / `engine.call` is the only controlled call surface and does not use event queues. `CallSpec::Hot` (default) waits on a oneshot in the caller's task; a deadline returns a failure value. `CallSpec::Cold` registers a `Pending` call id and returns immediately; the result arrives later through `resolve_call`—the realm only correlates, storing no continuation snapshot. Deadlines and interrupts are failure values. `stop_set` / `ctx.stop.poll` / `ctx.stop.clear` is the cooperative stop bit (ADR-0047). `ctx.iterate.start / next / dispose` pulls typed streams (ADR-0034) under the same unified envelope (ADR-0036: `done` always boolean, non-terminal carries `item`, terminal may carry `value`).
+- **Job dispatch**: `ctx.dispatch(job)` is a booth's only dispatch door (ADR-0056). After a preflight check the realm mints a temporary realm, registers the declarations travelling with the job (same-named types already registered in the caller's realm are seeded), runs the ops, destroys the temporary realm and returns `JobOutcome`. A job's temporary realm has no door and cannot dispatch again.
+- **State and cross-partition queries**: all instances of one type share the type ns and can scan / reduce one another, so **same-type cross-instance aggregation is an ordinary query**; cross-type aggregation still uses a projection booth (subscribing to the event stream to maintain a view). There is no general cross-partition JOIN; scatter-gather is discouraged; ad-hoc analytical scans are not a built-in engine path (one okm/fjall instance, no columnar export channel). Bulk import/export from external systems is an ordinary booth, isomorphic to a projection booth.
+- **Delivery semantics and federation**: events within a node ride that realm's durable queue; there is no consensus layer—federated nodes do not replicate events or state, and cross-node collaboration goes through explicit remote booth calls or external resources. Within one realm, ordering is per slice (a seq counter), never a cross-partition global order. See [Distributed Collaboration Topology](distributed-collaboration-topology-en.md).
 
-For complete design details (the routing-table structure, the four trigger modes on_join/on_batch/on_debounce, the Collector, wildcard matching, delivery code, host implementation, MQ decomposition), see the **aura repository [`docs/design/realm.md`](https://github.com/orbsh/aura/blob/main/docs/design/realm.md)**.
+For design details (realm model, `ctx` contract, event flow, keyspace, partitioning, storage), see **the aura repository's [`docs/design/realm.md`](https://github.com/orbsh/aura/blob/main/docs/design/realm.md), [`event-flow.md`](https://github.com/orbsh/aura/blob/main/docs/design/event-flow.md) and [`storage.md`](https://github.com/orbsh/aura/blob/main/docs/design/storage.md)**.
+
 
 ## 6. Developer Experience (DX): From Inspiration by Rivet Actors to Aura's Improvements
 
-> Inspired by Rivet Actors' Actor-model developer experience, but Aura has made fundamental improvements in type safety, cold-start performance, state persistence, and multilingual support.
+> Inspired by the developer experience of Rivet Actors' actor model, but Aura improved fundamentally on carrier decoupling, contract introspection, state ownership and multilingual support.
 
 ### 6.1 Rivet Actors' DX Baseline and Aura's Improvements
 
-Rivet Actors provides an excellent booth development experience: a TypeScript SDK, automatic HTTP endpoint generation, built-in state management, WebSocket connection management, and a local development server. But its core limitations are:
+Rivet Actors offers a strong booth developer experience: a TypeScript SDK, automatic HTTP endpoints, built-in state management, WebSocket connection handling and a local dev server. Its core limits are:
 
-| Dimension | Rivet Actors | Aura's improvements |
+| Dimension | Rivet Actors | Aura's improvement |
 |------|-------------|------------|
-| **Language** | TypeScript/JavaScript (V8 isolation) | Rust core + Steel Lisp/Python/Wasm embedding (in-process, no IPC) |
-| **System startup** | Hundreds of milliseconds (Node.js process + V8 initialization) | Millisecond level (Tokio runtime + Fjall open) |
-| **Booth wake-up** | A few milliseconds (V8 VM activation) | Microsecond level (instant creation of the Steel bytecode VM; Python PyO3 ~1ms) |
-| **State storage** | SQLite (co-resident on the same machine, but a single-machine bottleneck) | Fjall LSM-Tree (embedded; metadata independent single-writer per node, data into the lake/S3) |
-| **Type safety** | TypeScript (runtime types, weak at compile time) | Rust compile-time strong types + Steel Lisp's S-expression zero ambiguity |
-| **Multilingual** | Only JS/TS | Rust/Steel/Python/Wasm four languages mixed in-process |
-| **State persistence** | SQLite file | Fjall KV + CBOR serialization |
+| **Language** | TypeScript/JavaScript (V8 isolation) | Rust core + Python / Steel embedded + nushell / induction native subprocesses + remote effector booths |
+| **System startup** | Hundreds of ms (Node.js process + V8 init) | Milliseconds (Tokio runtime + okm/Fjall open) |
+| **Booth wake** | A few ms (V8 isolate activation) | Embedded VM created in place or subprocess residency resumed; rebuilt on demand after eviction |
+| **State storage** | SQLite (co-located, but single-node bottleneck) | One okm instance: type-ns collections in Fjall (local durable) or memory (tests/temporary) |
+| **Type safety** | TypeScript (runtime types, weak at compile time) | Host Rust compile-time types + load-time `interface_schema` introspection + okm schema declarations |
+| **Multilingual** | Only JS/TS | Python / Steel / nushell / induction native guest / remote effector |
+| **State persistence** | SQLite file | okm native values (nTLV / `okm_value::Variant`), not CBOR / JSON blobs |
 
-### 6.2 Booth Definition and Lifecycle Booths are implemented via a `set(lang, script)` submission (see the aura repository [`docs/design/realm.md`](https://github.com/orbsh/aura/blob/main/docs/design/realm.md) §booth definition interface). A booth is **multi-entry**: each handler declares the events it listens to with the `@on(event, key=...)` decorator (the python decorator / the steel `on` function / the wasm export convention), and the event name is the handler's addressing name; `interface_schema` is derived from the decorators (receives is no longer declared by hand; emits are not declared or collected, ADR-0012), events that declare a key are delivered to a `(event, partition)` queue, and those without a key go to a single event queue—events belong to no booth, and one event queue can have multiple subscriber booths (one-to-many is structural). At upload time the Host introspects once and persists the metadata to the meta store; the execution path never calls `interface_schema`.
+### 6.2 Booth Definition and Lifecycle
+
+A booth submits its definition through `Engine::register` (script or Remote body; see the aura repository [`docs/design/realm.md`](https://github.com/orbsh/aura/blob/main/docs/design/realm.md) §3, §4). A booth is **multi-entry**: each handler declares the events it listens to with the `@on(event, key=...)` decorator (steel's `on` builtin, or a schema declaration for induction / nushell); the event name is the handler's addressing name. `interface_schema` is derived by the carrier and merged with explicit declarations (receives, wildcard_receives, hooks, lifecycle, storage); emits are not declared or collected (ADR-0012). Events belong to no booth: one queue per event name can have multiple subscriber types (one-to-many is structural); events with `key` are sliced by `(event, instance key)`, those without go to the singleton instance.
 
 Lifecycle:
 
-1. **Upload (set)**: an independent lifecycle that may never execute—the Host introspects `interface_schema()` (or derives it from the `@on` decorators) once, persisting the metadata (receives/lifecycle) together with the script to the meta store, and derives the delivery routing from receives
-2. **Wake-up (`__wake`)**: when an event arrives, the Host activates the instance (the definition is already persisted, and state is read/written on demand from this type's ns collections via ctx.store); the unconsumed backlog events for that instance in the persistent queue continue to be delivered by cursor. `__wake`/`__sleep` are `ctx.on`'s reserved-name hooks (ADR-0043 §3 folding)—a script writes `ctx.on("__wake", h)`, Rust uses the construction-time `.hook("__wake", h)`, and the realm dispatches by HookBody form (Compiled direct call / Declared through the resident session) at activation/eviction
-3. **Handling**: the handler is addressed and executed by event name; inside the handler it can `emit()`, and state is persisted immediately; `interface_schema` is never called
-4. **Sleep (on_sleep)**: after being idle, state is flushed to Fjall and memory drops to zero (Scale-to-Zero; per-type idle_ttl determines the residency window)
-5. **Version change**: a new `set` introspects once more and updates the persisted metadata and routing; the old metadata is governed beforehand
+1. **Upload / register**: an independent lifecycle that may never execute—the host introspects `interface_schema()` once (or derives it from `@on` / `on`), persists definition and schema into `BoothDef` (ns 31, schema in the dynamic segment) and script bytes into content-addressed `CodeBlob` (ns 32), and derives `EventRoute` (ns 25) plus the in-memory router from receives. Re-registering the same name hot-replaces: routes are replaced, old instances reclaimed.
+2. **Wake (`__wake`)**: when an event or call arrives, the host activates the instance (the definition is persisted; state is read/written on demand from this type ns's collections through `ctx.store`); unconsumed backlog for the instance in the durable queue resumes by cursor. `__wake` / `__sleep` / `__on_timer` are reserved names of `ctx.on` (ADR-0043 §3): scripts write `ctx.on("__wake", h)`, Rust uses the builder `.hook("__wake", h)`, and `hooks` in the schema declares them.
+3. **Process**: look up the handler by event name; handlers may `emit`; state is written immediately to the type collections through `ctx.store(op)`; `interface_schema` is never called.
+4. **Sleep (`__sleep`)**: when `lifecycle.idle_ttl` expires (or a job exceeds its `max_exec` budget), residency is reclaimed: `__sleep` runs, the executor and instance memory drop, state stays in collections (Scale-to-Zero).
+5. **Version change**: a new registration introspects once more, updates BoothDef and routes; old routes and resident instances exit, and the next message cold-starts on the new code.
 
-Scheduled tasks use declarative annotations and do not need an external CronJob:
-
-```python
-@cron("0 2 * * *")
-def daily_sync(ctx):
-    orders = ctx.store.emit(get_document("orders", ctx.self_id.key))
-    sync_to_remote(orders["pending_orders"])
-```
+Timers have two forms: `lifecycle.cron` is a declarative list armed at registration (each entry `{"tag", "every"}`, e.g. `"5m"`, delivering a `__on_timer` job) via the realm's wheel; ad-hoc timers use `ctx.timer.register({"at_ms", "tag", "durable"})` (with `durable: true` writing a `TimerEntry` ns 27 that the driver rebuilds after restart; default lives in the in-process wheel). Both converge on the `__on_timer` payload `{"tags": [...]}`; no external CronJob is needed (ADR-0016).
 
 **Key differences from Rivet**:
-- Rivet's booth state is a JS object serialized to SQLite; Aura's state is a document (nTLV encoded) in the type collections, landed in Fjall
-- Rivet's cron is triggered by an external scheduler; Aura's cron is a declarative annotation inside the booth
-- Rivet requires manually calling `booth.setState()`; Aura's set/append writes the WAL to disk immediately
-- Rivet's booth logic can only be JS; Aura's `set()` supports switching languages at runtime
+- Rivet serializes JS objects into SQLite; Aura state is documents in type collections (okm native values) in Fjall or memory.
+- Rivet timers are triggered by an external scheduler; Aura uses declarative `lifecycle.cron` and imperative `ctx.timer`, driven by the realm's wheel.
+- Rivet needs an explicit `setState()` to persist; Aura's `ctx.store` instructions enter the WAL immediately when the host executes them (`put_document`, etc.)—no separate save call.
+- Rivet booth logic is JS only; Aura bodies choose Python / Steel / nushell / induction native subprocesses / remote effector, with definitions and carriers replaced at runtime.
 
 ### 6.3 Event Discovery: The interface_schema() Convention
 
-A script declares the events it receives with the `@on` decorator; at upload the Host introspects once (or derives from the decorators) to build the event routing table, persists the metadata to the meta store, and the execution path never introspects. See the aura repository [`docs/design/realm.md`](https://github.com/orbsh/aura/blob/main/docs/design/realm.md) §interface_schema.
+Scripts declare received events with `@on` decorators (or steel `on`, or the induction guest builder); the host introspects once at upload (or derives from decorators) to build the event routing table, and persists the schema in BoothDef. Execution never introspects. See the aura repository's [`docs/design/realm.md`](https://github.com/orbsh/aura/blob/main/docs/design/realm.md) §4 and [`docs/design/booth-api.md`](https://github.com/orbsh/aura/blob/main/docs/design/booth-api.md).
 
-**Hot reload**: script modified → reloaded → `interface_schema()` recomputed → routing table updated. No need to recompile the Rust host.
+**Hot replacement**: submit a new definition for the same type name through `Engine::register` → introspect `interface_schema()` once more → update BoothDef and routes, reclaim old instances. No host rebuild; there is no file-watching "edit takes effect immediately" daemon either.
 
-**The case of Rust booths**: booths written in Rust follow the same `interface_schema()` convention, but the macro generates it automatically at compile time, with no need to write it by hand:
+**Compiled booths**: Rust / C etc. enter through `induction-guest`; the schema is assembled from the `Guest` builder's `.on` / `.hook` declarations, or answered by a hand-written `interface_schema`. There is no in-process Rust macro or `#[aura::schema]` derive. A Python booth looks like:
 
-```rust
-// The #[aura::schema] macro scans at compile time and automatically generates the interface_schema() export
-#[aura::schema]
-#[derive(Serialize)]
-struct Order { id: String, item: String }
+```python
+@on("add_to_cart", key="user_id")
+def add(args):
+    return {"added": True}
 
-// Event handling is registered through the macro
-#[aura::on("order_created")]
-async fn handle_order_created(ctx: Context, data: Order) -> Result<()> { ... }
+def interface_schema(args=None):
+    return {"lifecycle": {"idle_ttl": "5m"}, "storage": {"collections": {}}}
 ```
 
-**The only constraint**: a script must export `interface_schema()` and return JSON matching the structure. Violation means loading is refused. The script is the documentation—seeing `interface_schema()` tells you what events this booth receives and what events it emits.
+**The only constraint**: declarations must match the schema shape—a malformed declaration is rejected at registration, never degraded silently. The script is the documentation: seeing `interface_schema()` (or the decorators) tells you what events the booth receives, how it is addressed, and which collections it declares. `interface_schema` is optional; carriers derive it from decorators / `on` builtins when omitted.
 
 ### 6.4 Local Development Experience
 
-Rivet has a `rivet worker dev` local development server. Aura's local development is lighter:
+The Aura engine is an embeddable library plus a thin `aura` CLI; local development needs no Docker, etcd or external database:
 
 ```bash
-# Single-file startup—no Docker, no etcd, no database needed
-$ aura dev order_booth.py
+# Start with a KDL config (optional --config; without it: memory engine, realm main)
+$ cargo run -p aura-cli -- --config /path/aura.kdl
 
-# Output:
-# [Aura] booth order_booth started
-# [Aura] realm: default
-# [Aura] state: Fjall local mode (./data/booth/)
-# [Aura] hot reload: watches file changes, edits take effect immediately
+# The CLI is currently a Phase 0 boot smoke test: open the engine, register the
+# echo / caller steel booths, exercise the define → ctx.invoke → return chain
 ```
 
-**Compared with Rivet**: Rivet's local development needs a Node.js runtime + a V8 isolation layer. Aura is a single binary, ready on download, with no runtime dependencies.
+Local development runs engine tests (`cargo test -p aura-engine -p aura-realm --features steel,python,fjall`), or an embedder starts the engine and registers script definitions. `--config` reads `aura.kdl` (`node { id realm }`, `data { engine path }`, `mq { cursor_ttl }`); there is no `aura dev` watch server.
+
+**Compared with Rivet**: Rivet local development needs a Node.js runtime + V8 isolation layer. Aura is a single binary with no runtime dependency (the embedder enables carrier features at build time).
 
 ### 6.5 Testing Experience
 
+Engine tests are pure in-process and network-free: the harness starts a memory or temp-directory Fjall engine, registers script booths, and asserts results and persisted state with emit / invoke.
+
 ```rust
-#[cfg(test)]
-mod tests {
-    use aura::test::RealmHarness;
-
-    #[aura::test]
-    async fn test_order_flow() {
-        // The test framework automatically creates a temporary Fjall store and realm, and cleans up automatically after the test
-        let mut realm = RealmHarness::new("default").await;
-        realm.set("python", "order_booth.py").await;
-
-        // emit the event and verify the response
-        realm.emit("order_created", {"item": "widget"}).await;
-        let events = realm.collect("order_completed").await;
-        assert_eq!(events.len(), 1);
-
-        // State persistence verification—state is still there after a restart
-        realm.restart().await;
-        realm.emit("order_created", {"item": "gadget"}).await;
-        let events = realm.collect("order_completed").await;
-        assert_eq!(events.len(), 2);
-    }
+#[tokio::test]
+async fn test_order_flow() -> anyhow::Result<()> {
+    let engine = aura_engine::Engine::start(&aura_config::EngineConfig::default()).await?;
+    engine.register(aura_booth::BoothType::script("order", "python", SOURCE)).await?;
+    engine.emit_in("main", Some("test"), "order_created", serde_json::json!({"item": "widget"})).await?;
+    let value = engine
+        .invoke(
+            aura_booth::InstanceId { booth_type: "order".into(), key: aura_booth::InstanceKey::Named("o1".into()) },
+            "handle",
+            serde_json::json!({"item": "gadget"}),
+        )
+        .await?;
+    assert!(value.is_object());
+    Ok(())
 }
 ```
 
-**Differences from Rivet**: Rivet tests need to start a local development server or mock SQLite. Aura's tests are purely in-process—the booth runs directly in the test process, Fjall uses a temporary directory, and there is no network and no external dependencies.
+**Compared with Rivet**: Rivet tests need a local dev server or a mocked SQLite. Aura tests are pure in-process—booths run in the test process (or as test-spawned induction subprocesses), temp-dir Fjall, no network, no external dependency; `aura_engine::EngineConfig::default()` is the memory engine, good for fast tests.
 
 ### 6.6 Deployment Experience
 
 ```bash
-# Build—single binary, no runtime dependencies
-$ aura build --release
-# Output: target/release/order_service (12MB)
+# Build one binary (features select carriers and storage engines)
+$ cargo build --release -p aura-cli
+# artifact: target/release/aura
 
-# Deploy to the target machine—no Docker, no K8S needed
-$ scp target/release/order_service user@server:/opt/aura/
-$ ssh user@server "aura serve order_service --port 8080"
+# Deploy to the target machine—no Docker, no K8S
+$ scp target/release/aura user@server:/opt/aura/
+$ ssh user@server "/opt/aura/aura --config /etc/aura/aura.kdl"
 
-# Multi-machine deployment—federation form: each node is deployed independently, mutually authenticated via the well-known protocol (data is not globally synchronized; it follows its owning node)
-$ aura serve order_service --config /etc/aura/aura.kdl
+# KDL carries node / data / mq; venue facts are injected programmatically by the embedder (gateway)
 ```
 
-**Comparison with K8S deployment**:
+**Compared with K8S deployment**:
 
 | Step | K8S deployment | Aura deployment |
 |------|---------|----------|
-| Build | Dockerfile → docker build → push registry | `aura build --release` |
-| Config | Deployment YAML + Service YAML + Ingress YAML | `aura serve --port 8080` |
-| State storage | PVC + StorageClass + PV | Fjall embedded (automatic) |
-| Multi-machine metadata sync | StatefulSet + etcd + headless Service | No synchronization needed—metadata is independent per node (control-plane single-writer), mutual authentication between federations via the well-known protocol |
-| Scaling | HPA + Metrics Server + CPU/memory thresholds | Booths automatically Scale-to-Zero |
-| Certificates | cert-manager + ClusterIssuer + Certificate CRD | Built-in Let's Encrypt (optional) |
+| Build | Dockerfile → docker build → push registry | `cargo build --release -p aura-cli` |
+| Config | Deployment YAML + Service YAML + Ingress YAML | `aura.kdl` (`node` / `data` / `mq`) |
+| State storage | PVC + StorageClass + PV | Fjall single directory (`data { engine "fjall"; path "..." }`) |
+| Multi-node metadata sync | StatefulSet + etcd + headless Service | No sync—metadata, events and state live in each node's own data-plane okm instance (control-plane single-writer); federated nodes authenticate via well-known |
+| Scaling | HPA + Metrics Server + CPU/memory thresholds | Booth instances evict by `idle_ttl` and activate on demand (Scale-to-Zero) |
+| Transport / push | External Ingress / Gateway | A gateway (prism etc.) is a separate component; HTTP/WS is not built into the engine |
 
 ### 6.7 What Aura Has That Rivet Does Not
 
-**1. Compile-time state safety**
-Rivet's `booth.setState()` is a runtime API—passing the wrong type, forgetting to call it, or old data failing to deserialize after a state-structure change are all exposed only at runtime. Aura's state is a Rust struct, and the compiler intercepts all type errors at compile time.
+**1. Declarative types and storage contracts**
+Rivet's `setState()` is a runtime API. Aura booth state is carried by type-declared collections and okm schema: collections, indexes and reduces compile into a `StorePlan` at registration; `ctx.store` addressing is bound to the type ns and cross-type access is unexpressible (ADR-0026 §3). The Rust host side gets compile-time types; scripts are constrained by `interface_schema` and schema validation.
 
-**2. Multilingual scripting + a sandbox runtime**
-Rivet's booth logic can only be JS. Each of Aura's booths can freely choose its scripting language—Python (AI/data), Steel (metaprogramming)—with different booths using different languages while discovering the event contract uniformly through `interface_schema()`. In addition, the Wasm sandbox runtime hosts untrusted third-party code with hardware-level isolation, complementing the scripting languages.
+**2. Multi-language carriers + out-of-process isolation**
+Rivet booth logic is JS only. Each Aura booth chooses its carrier—Python (AI/data), Steel (metaprogramming), nushell (pipelines/CLI), induction native subprocesses (compiled languages), remote effector (isolation/cross-machine)—with one `interface_schema()` discovery surface. Isolation is not done in an in-process sandbox: booths that need heavy isolation or cross-machine execution go explicitly out-of-process (the wasm channel is retired, ADR-0044).
 
-**3. Deterministic sleep/wake**
-Rivet's booth sleep relies on a V8 heap snapshot, and waking requires deserializing the entire heap. Aura's booth sleep serializes the Rust struct via CBOR and writes it to Fjall; waking deserializes directly from disk into memory—it does not depend on the V8 heap format and is not affected by GC pauses.
+**3. Deterministic sleep / wake**
+Rivet sleep relies on V8 heap snapshots and wake deserializes the whole heap. Aura sleep is residency eviction (`__sleep`); state always lives in type collections (okm native values), and wake rebuilds on demand without any VM heap format or GC pauses.
 
-**4. Distributed state replication**
-Rivet's state is single-machine SQLite, and multiple replicas need external synchronization. Aura's metadata is independent per node (control-plane single-writer, no consensus), booth state goes to SlateDB+S3 or local Fjall, with no external components needed; federated nodes authenticate via the well-known protocol, and data follows its owning node.
+**4. Distributed boundary**
+Rivet state is single-machine SQLite; replicas need external sync. Aura metadata and booth state live in each node's own okm instance (control-plane single-writer, no consensus); storage is local Fjall today (SlateDB is a config shape only, not landed); federated nodes authenticate via well-known and data follows its home node—no global replication.
 
 ### 6.8 Summary of DX Design Principles
 
-1. **Single binary, zero dependencies**: developers need not install Docker/K8S/Node.js/Python; downloading the Aura binary lets them develop, test, and deploy
-2. **State as code**: booth state is a document in the type collections (ADR-0026 §3), written to the WAL to disk immediately through the `ctx.store.emit` instruction. Rust booths enjoy compile-time type safety, and script booths enjoy JSON Schema validation
-3. **Declarative lifecycle**: `on_wake`/`on_sleep`/`cron` annotations declare booth behavior, with no external scheduler needed
-4. **Local is production**: local development uses a temporary Fjall directory and production uses a persistent Fjall directory, with 100% identical behavior—no "it runs locally but blows up online" problem
-5. **Progressive complexity**: single-node → multi-machine networking goes through the federation form (each node independent + well-known protocol authentication; on the data side, local lake or SlateDB+S3), with no need to rewrite code or introduce new components
+1. **Single binary, zero external dependencies**: developers need no Docker/K8S/etcd/external database; download the Aura binary and develop, test and deploy. Carriers and storage engines are compile-time features.
+2. **State as declaration**: booth state is documents in type collections (ADR-0026 §3), persisted immediately to WAL through `ctx.store(op)`; compute and storage share one engine, with no second cache or external state store.
+3. **Declarative lifecycle**: `__wake` / `__sleep` / `__on_timer` hooks, `lifecycle.idle_ttl` / `max_exec` / `concurrency` / `cron` and `ctx.timer` declare booth behavior without an external scheduler.
+4. **Local equals production**: local development uses memory or a temp-dir Fjall, production uses a durable Fjall directory, with the same behavior—no "works locally, breaks in prod".
+5. **Progressive complexity**: single-node → multi-machine goes through federation (nodes independent + well-known authentication; data stays home), with no code rewrite or new component; SlateDB + S3 is a future optional engine backend (config shape defined, adapter not landed).
 
-### 6.9 auractl: The CLI Management Tool
+### 6.9 CLI and Embedding Forms
 
-Aura provides a CLI tool `auractl` with two top-level subcommands:
+The `aura` binary is currently a single-entry engine launcher: `aura [--config <aura.kdl>]`. `--config` boots the engine from KDL (`node { id realm code_base_url? }`, `data { engine path }`, `mq { cursor_ttl }`); without arguments it uses the defaults (memory engine, realm `main`). Boot then runs the Phase 0 echo smoke test (register steel booths, define → `ctx.invoke` → return) to prove the engine works. There is no separate `auractl` management artifact and no `aura build` / `aura serve` subcommands.
 
-**`auractl realm`** — realm management operations:
+Runtime management belongs to embedders and gateways: the engine embeds as a library (`Engine::start` + `register` / `call` / `emit_in` / `register_in`, etc.), while a gateway (prism etc.) owns connections, protocols and external management surfaces. The durable surface lives in the Fjall directory and okm tables; inspect it directly using the keyspace layout in [`storage.md`](https://github.com/orbsh/aura/blob/main/docs/design/storage.md).
 
-```bash
-# Submit/update a booth definition
-auractl realm set cart_booth python cart_booth.py
-
-# List all booth definitions
-auractl realm list
-
-# View a booth's interface_schema
-auractl realm schema cart_booth
-
-# Emit an event to the realm (for debugging)
-auractl realm emit add_to_cart '{"user_id": "A", "item": {"id": "X"}}'
-
-# View active booth instances
-auractl realm instances
-
-# View dead-letter events
-auractl realm deadletters
-
-# View pending calls
-auractl realm pending-calls
-```
-
-**`auractl fjall`** — Fjall data maintenance:
-
-```bash
-# View all partitions
-auractl fjall partitions
-
-# View a booth's state
-auractl fjall get cart_booth.cart cart_booth:user_A
-
-# Scan a partition's keys
-auractl fjall scan booth_defs --prefix cart
-
-# Compact the LSM-Tree (manually trigger compaction)
-auractl fjall compact
-
-# View storage statistics
-auractl fjall stats
-
-# Export booth definitions (backup)
-auractl fjall export booth_defs --output cart_booths.cbor
-
-# Roll back a booth definition to the previous version
-auractl fjall rollback cart_booth --version 2
-```
-
-`auractl` reads and writes the local Fjall instance directly (single-node mode) or operates remotely through the Host API (distributed mode). The two subcommands have separated responsibilities: `realm` manages runtime state and events, and `fjall` manages the underlying storage and versioned data.
 
 ## 7. Panoramic Deconstruction: Competitive Analysis of Big-Tech Infrastructure and Emerging Agent Platforms
 
@@ -712,13 +543,13 @@ Before putting this architecture into real commercial Web services, we need to s
 
 ### 7.1 Cross-Generation Technology Matrix Quick-Reference Table
 
-| Dimension / Platform | Google AX + Substrate | Rivet Actors | Windmill | This Architecture (Rust+Steel+PG/Fjall) |
+| Dimension / Platform | Google AX + Substrate | Rivet Actors | Windmill | This Architecture (Rust+Python/Steel+okm/Fjall) |
 |------------|----------------------|--------------|----------|------------------------|
-| **Underlying Core Technology Stack** | Go / K8s control plane / container sandbox | Rust + V8 Isolates + FoundationDB | Rust (core) + Python/TS (execution) + Postgres | Pure Rust + embedded Steel VM + Fjall/SlateDB |
+| **Underlying Core Technology Stack** | Go / K8s control plane / container sandbox | Rust + V8 Isolates + FoundationDB | Rust (core) + Python/TS (execution) + Postgres | Pure Rust engine + Python/Steel embedded + induction subprocesses / remote effector + okm/Fjall |
 | **Language Overhead and Size** | Heavy (container Pod level) | Moderate (V8 process isolation) | Moderate (the multiple runtimes it depends on are fairly bulky) | Extremely light (single binary, ~27MB memory per session) |
 | **Language Ecosystem Friendliness** | Model-agnostic, all-language support | Leans toward JavaScript/TypeScript | Heavily leans toward Python | Removes JS pollution, excellent for Rust/Lisp natively |
-| **Cold Start / Recovery Latency** | ~200 ms (Pod memory snapshot thaw) | Milliseconds (instant V8 VM activation) | Tens of milliseconds (FaaS worker process scheduling) | Startup is Tokio runtime initialization (milliseconds); booth wakeup at microsecond level (embedded VM created instantaneously) |
-| **State Retention and Anti-Amnesia** | Event log replay (WAL / Replay) | Compute and SQLite storage co-located on the same machine | Distributed async work queue (leans toward stateless short-lived tasks) | Fjall/SlateDB embedded storage (metadata single-writer per node, no consensus) |
+| **Cold Start / Recovery Latency** | ~200 ms (Pod memory snapshot thaw) | Milliseconds (instant V8 VM activation) | Tens of milliseconds (FaaS worker process scheduling) | Startup is Tokio runtime + okm/Fjall open (milliseconds); booth wake creates an embedded VM or resumes subprocess residency, rebuilding from collections after eviction |
+| **State Retention and Anti-Amnesia** | Event log replay (WAL / Replay) | Compute and SQLite storage co-located on the same machine | Distributed async work queue (leans toward stateless short-lived tasks) | One okm instance: type-ns collections in Fjall/memory; metadata in the same instance, single-node autonomy, no consensus |
 | **Whitespace Sensitivity / Boundary Ambiguity** | Depends on the specific language running inside the container | Depends on JS/TS closure conventions | Suffers from a Python indentation and implicit type-conversion discontinuity | Zero ambiguity (S-expression parentheses give deterministic boundaries) |
 
 > For a detailed DX-level comparison with Rivet, see [§6.1](#61-rivet-actors-dx-baseline-and-auras-improvements).
@@ -770,9 +601,9 @@ If, following this highest pragmatic philosophy of "starting style does not equa
 
 **Mode One: Mutex<HashMap> start (zero-dependency experience)**—when the project has just typed its first line of code, state is a native Rust type, and no serialization macros need to be written. Fatal flaws: no power-loss protection, no Scale-to-Zero, no persistence.
 
-**Mode Two: External consensus start (metadata coordination shackles)**—introducing consensus (Openraft or etcd) for cross-node coordination, even if the use is narrowed to metadata (booth registration/routing/configuration) without replicating booth data, still binds the coordination logic to Raft's consensus dependency. This architecture has explicitly decided **not to introduce consensus**: metadata is independent per node (the control plane is single-writer, and the `ctx.metadata` read-only face keeps the writer permanently single), and multiple machines take the federated form—there is no path to consensus inside the federation, and multi-control-plane deployment is a directional regression rather than a scaling point. Consensus is borne only when "data-level strongly consistent replication" genuinely appears, by a ready-made external solution (TiKV etc.).
+**Mode Two: External consensus start (metadata coordination shackles)**—introducing consensus (Openraft or etcd) for cross-node coordination, even if the use is narrowed to metadata (booth registration/routing/configuration) without replicating booth data, still binds the coordination logic to Raft's consensus dependency. This architecture has explicitly decided **not to introduce consensus**: metadata, events and state live in each node's own okm instance (the control plane is single-writer), and multiple machines take the federated form—there is no path to consensus inside the federation, and multi-control-plane deployment is a directional regression rather than a scaling point. Consensus is borne only when "data-level strongly consistent replication" genuinely appears, by a ready-made external solution (TiKV etc.).
 
-**Mode Three: Tokio booth + single-machine Fjall start (the highest compromise in engineering)✨**—replacing HashMap with Fjall adds almost no coding friction, yet brings: ✅ local bare-metal-level physical protection against power-loss crashes (WAL), ✅ automatic memory zeroing when idle (Scale-to-Zero), ✅ read/write speeds up to the limit of the physical hardware, ✅ microsecond-level positioning via Bloom filters. If the project grows and needs a multi-machine form, since it is already a booth + Fjall architecture, it can evolve directly into the federated mode (nodes independent + well-known protocol authentication, data still local + lake/S3), with no need to introduce consensus. **The starting style does not lock in the ultimate destiny.**
+**Mode Three: Tokio booth + single-machine Fjall start (the highest compromise in engineering)✨**—replacing HashMap with Fjall adds almost no coding friction, yet brings: ✅ local bare-metal-level physical protection against power-loss crashes (WAL), ✅ automatic memory zeroing when idle (Scale-to-Zero), ✅ read/write speeds up to the limit of the physical hardware, ✅ microsecond-level positioning via Bloom filters. If the project grows and needs a multi-machine form, since it is already a booth + okm/Fjall architecture, it can evolve directly into the federated mode (nodes independent + well-known protocol authentication, data stays in local Fjall; object-storage archival or SlateDB+S3 is a future optional backend), with no need to introduce consensus. **The starting style does not lock in the ultimate destiny.**
 
 ### 8.3 Starting-Style Code Examples
 
@@ -844,19 +675,18 @@ impl BoothState {
 #### Metadata Evolution: Independent Per Node, Federated Authentication
 
 ```rust
-// Multi-machine form: metadata is independent per node (the meta table inside each data-plane okm instance, control plane single-writer), data written directly to local Fjall (then to the lake)
+// Multi-machine form: metadata, events and state live in each node's own okm instance (control plane single-writer), data in local Fjall
 // No consensus across nodes—federated nodes authenticate identity via the well-known protocol, and user data follows its owning node
 
 struct DistributedBoothState {
-    meta: Arc<MetaStore>,               // Metadata: booth registration/routing (this node's instance)
-    booth: Arc<BoothState>,             // Reuses the single-machine Fjall implementation above
-    store: Option<ObjectStoreClient>,   // Data fallback: lake / SlateDB+S3
+    meta: Arc<MetaStore>,          // Definitions / routing / queue metadata (this node's okm instance)
+    state: Arc<BoothState>,        // Type-ns collections (this node's Fjall)
 }
 
 impl DistributedBoothState {
     async fn upsert(&self, key: &str, value: Vec<u8>) -> anyhow::Result<()> {
-        // Data written directly to local Fjall; lake / S3 as async fallback—no consensus write path
-        self.booth.upsert(key, value).await?;
+        // Written directly to local Fjall—no consensus write path; external archival goes through resource grants
+        self.state.upsert(key, value).await?;
         Ok(())
     }
 
@@ -878,7 +708,7 @@ But if you adopt **"the lightest Tokio booth message pipeline + single-machine e
 
 ## 9. Industrial Applicability Diagnosis and General Scenarios
 
-This pure-Rust compute-storage integrated architecture, forged from Fjall (local storage) + an independent metadata instance (single-writer, no consensus) + a multimodal embedded kernel (Steel/PyO3/Wasm user-driven sandbox), has extremely strong universality in industrial deployment. It is compatible not only with gateway, FaaS, task platform and game scenarios, but can even trigger architectural disruption in these scenarios.
+This pure-Rust compute-storage integrated architecture, forged from one okm/Fjall instance (local storage; metadata in the same instance, single-writer, no consensus) + multi-language carriers (Python/Steel embedded, induction subprocesses, remote effector), has extremely strong universality in industrial deployment. It is compatible not only with gateway, FaaS, task platform and game scenarios, but can even trigger architectural disruption in these scenarios.
 
 ### 9.1 Engineering Applicability Diagnosis of Four Core Scenarios
 
@@ -886,7 +716,7 @@ This pure-Rust compute-storage integrated architecture, forged from Fjall (local
 
 Traditional API gateways (such as Kong or APISIX), when handling advanced routing (e.g. dynamic rate limiting, AB test traffic splitting, user authentication), usually must frequently read external caches, or stuff Nginx full of obscure Lua scripts.
 
-**Under this architecture**: Every API routing policy or every tenant is a distributed booth in the cluster. After the gateway receives a request, it needs no network hops at all; it directly pulls the latest rule for that route from process memory via Fjall, and a Steel Lisp sandbox dynamically specified by the user executes it in a second.
+**Under this architecture**: Every API routing policy or every tenant is a distributed booth in the cluster. After the gateway receives a request, it needs no network hops at all; it reads the latest rule for that route directly in-process through okm/Fjall, and a booth declared as Steel / Python or an induction native subprocess executes it immediately.
 
 **Key point**: Because metadata is independent per node (control plane single-writer + node cache), after you modify this node's gateway rules they take effect immediately, with no risk of external cache single-threaded deadlock or cluster split-brain.
 
@@ -894,9 +724,9 @@ Traditional API gateways (such as Kong or APISIX), when handling advanced routin
 
 The most fatal pain point of traditional FaaS (such as AWS Lambda or Vercel Functions) is "statelessness (Stateless)". Every time a function is spun up it must freshly connect to the database, handshake, and look up configuration (cold start lasting hundreds of milliseconds), which has given rise in the industry to a strong desire for something like Cloudflare Durable Objects (stateful persistent objects).
 
-**Under this architecture**: You do not need to bundle a heavy, bloated V8 and JS ecosystem the way Rivet does. The user decides for themselves whether this millisecond runs FaaS with Steel or Python.
+**Under this architecture**: You do not need to bundle a heavy, bloated V8 and JS ecosystem the way Rivet does. The user decides for themselves whether this millisecond runs FaaS with Steel, Python or an induction native subprocess.
 
-**Key point**: It provides Scale-to-Zero (memory zeroed when idle) and low system startup overhead, after which booth wakeup is microsecond-level (embedded VM created instantaneously). When a function is inactive, its state hibernates in Fjall disk in the form of compact SSTables, occupying not one byte of RAM; when a request hits, Fjall instantly slaps the Vec binary blob into memory, and the multi-language engine revives in place to execute.
+**Key point**: It provides Scale-to-Zero (memory zeroed when idle) and low system startup overhead, after which booth wakeup is microsecond-level (embedded VM created instantaneously). When a function is inactive, its state hibernates in Fjall as compact SSTables, occupying not one byte of RAM; when a request hits, okm reads the type-ns collections back from Fjall and the host rebuilds the embedded VM or starts a subprocess / remote instance on demand.
 
 #### Task Orchestration Platform (such as Windmill/Prefect): Surpassing (removing scheduling queue bloat)
 
@@ -912,25 +742,25 @@ Why did Rivet Actors use this design? Because they originally came from hosting 
 
 **Under this architecture**: You implement, in pure Rust, a native game runtime that is purer and cleaner than Rivet's.
 
-**Key point**: One game room is one booth; all of the player's movement, health, and equipment changes (State Mutate) are cached directly at high frequency (60 times per second) in that booth's memory, persisted on every write to Fjall WAL (same-room state is not replicated across nodes; a room belongs to a fixed node—demands for strongly consistent replication are handed to external TiKV-class solutions). When the game ends, Fjall asynchronously performs one large physical flush to disk. Because JS/V8 garbage collection (GC) overhead is completely kicked out, the main program can run at the smoothness of over a thousand frames, and a single machine hosting tens of thousands of player room systems will never stutter.
+**Key point**: One game room is one booth; all of the player's movement, health, and equipment changes (State Mutate) are written on demand through ctx.store into the type collections, persisted on every write to Fjall WAL (same-room state is not replicated across nodes; a room belongs to a fixed node—demands for strongly consistent replication are handed to external TiKV-class solutions). When the game ends, Fjall asynchronously performs one large physical flush to disk. Because JS/V8 garbage collection (GC) overhead is completely kicked out, the main program can run at the smoothness of over a thousand frames, and a single machine hosting tens of thousands of player room systems will never stutter.
 
 ### 9.2 Three Brand-New Hardcore Application Scenarios
 
-Besides the four classic domains above, this full-stack architecture of Fjall + independent metadata + user-driven multi-language sandbox can also demonstrate applicability in the following three environments involving general, cutting-edge development:
+Besides the four classic domains above, this full-stack architecture of one okm/Fjall instance + metadata tables in the same instance + multi-language carriers can also demonstrate applicability in the following three environments involving general, cutting-edge development:
 
 #### Distributed Industrial IoT and Edge Computing (Edge AI & IoT Gateways)
 
 In wind farms, connected vehicles, drone orchestration, or automated factory server rooms, hardware devices are often in harsh physical environments of "weak network, low power consumption, local disk where every inch of space is precious". You cannot stuff a huge K8s cluster or a PostgreSQL database into an edge server room.
 
-**How to play it**: Throw this single-file binary directly onto an edge gateway (such as a Raspberry Pi or an industrial single-board computer). Because Fjall's LSM structure is extremely resistant to power-loss wear, edge nodes each stay independent and autonomous (metadata single-writer locally, well-known protocol authentication between federated parties). When high-frequency sensor data is collected, PyO3 Python runs Numpy anomaly detection directly in local memory; when a crisis is detected, it immediately switches to Steel Lisp to run a deterministic shutdown policy script. Microsecond-level response, with no need to connect to the cloud at all.
+**How to play it**: Throw this single-file binary directly onto an edge gateway (such as a Raspberry Pi or an industrial single-board computer). Because Fjall's LSM structure is extremely resistant to power-loss wear, edge nodes each stay independent and autonomous (metadata single-writer locally, well-known protocol authentication between federated parties). When high-frequency sensor data is collected, a Python booth runs Numpy anomaly detection directly in local memory; when a crisis is detected, it immediately hands over to a Steel booth running a deterministic shutdown policy script. Microsecond-level response, with no need to connect to the cloud at all.
 
 #### Modern Web 3.0 / Consortium Chains and Trusted Decentralized Ledgers (Consensus Ledgers)
 
-Traditional blockchain low levels (such as Ethereum nodes) are architecturally unwieldy when executing smart contracts. For ledger scenarios requiring whole-network consensus, the consensus layer directly adopts a mature solution (handing majority consensus to a dedicated blockchain/ledger engine), and the contract logic is written as Steel Lisp or Wasm bytecode executed on this architecture; with a Rust core of under 2000 lines, it implements an ultra-high-performance dedicated decentralized state ledger whose response speed breaks past tens of thousands of TPS and which has cross-border multi-datacenter disaster-recovery capability.
+Traditional blockchain low levels (such as Ethereum nodes) are architecturally unwieldy when executing smart contracts. For ledger scenarios requiring whole-network consensus, the consensus layer directly adopts a mature solution (handing majority consensus to a dedicated blockchain/ledger engine), and the contract and business logic run as Aura booths (Steel / Python / induction native subprocesses) locally with state in type collections; Aura itself provides no consensus layer.
 
 #### Enterprise Private "Headless" AI Programmer Agent Matrix (Headless Coding Matrix)
 
-When a company needs to deploy 1000 ubiquitous "AI programmers" that automatically review Git code, run automated tests and fix bugs in the background 24/7, each AI programmer is a resident or hibernating distributed booth. When the AI needs to crawl API documentation from the external network, it calls the Python (PyO3) async network library; when it needs to run PyTorch weights or semantic analysis against local files, it calls PyO3 Python; when it needs to execute dangerous local compilation, it is locked firmly inside a Wasm sandbox to prevent it from mistakenly deleting the real disk. All of its thinking logic, progress, and pitfall-avoidance memos need no dependence on an external queue at all, and are persisted directly in the local Fjall database.
+When a company needs to deploy 1000 ubiquitous "AI programmers" that automatically review Git code, run automated tests and fix bugs in the background 24/7, each AI programmer is a resident or hibernating distributed booth. When the AI needs to crawl API documentation from the external network, it calls the Python (PyO3) async network library; when it needs to run PyTorch weights or semantic analysis against local files, it calls PyO3 Python; when it needs to execute dangerous local compilation, it runs on a remote effector container node (a booth declaring requires Container), never inside the host process. All of its thinking logic, progress, and pitfall-avoidance memos need no dependence on an external queue at all, and persist directly in the type collections in local okm/Fjall.
 
 ### 9.3 The Architect's Core Advantage
 
@@ -951,20 +781,20 @@ Conventional Web business data maps by characteristic onto Aura's dual-track mem
 
 | Business Data Type | Traditional Approach | Aura Mapping |
 |---|---|---|
-| High-frequency state transactions (shopping cart, inventory, Session) | Redis | Working memory (SlateDB+S3): in-booth-process KV, S3 auto-replication, 0 network RTT |
-| Stream events (order history, audit logs) | Log table or Kafka | Fjall WAL local persistence (under compute-storage separation, S3 bears long-term safety) |
-| Massive historical read-only analytics (reports, full-text search) | Read-write splitting, Elasticsearch | Long-term memory (LanceDB + S3): window close converts to columnar Lance, S3-managed |
+| High-frequency state transactions (shopping cart, inventory, Session) | Redis | Type-ns collections (okm/Fjall): booth state persisted locally, 0 network RTT; no replication across nodes |
+| Stream events (order history, audit logs) | Log table or Kafka | Event-plane durable tables (MqData/MqCursor in okm/Fjall; retention bounded by cursor watermark and cursor_ttl); archival goes to an external store |
+| Massive historical read-only analytics (reports, full-text search) | Read-write splitting, Elasticsearch | External stores reached through resource grants (object / archive / sql); no built-in columnar storage in the aura engine |
 
 ### 10.2 Suitable Sub-Scenarios
 
 - **High-concurrency state changes** (flash sales, order grabbing): MPSC queuing inside the booth process; a single machine carries concurrency that traditional architectures can only bear with multiple machines plus external caches
-- **Diskless elastic deployment**: working memory Scale-to-Zero, long-term memory managed on S3, nodes can be spun up or destroyed at any time
+- **Diskless elastic deployment**: booth residency evicts by idle_ttl (Scale-to-Zero), state stays in type collections in local Fjall; external archival is delegated to grant-authorized stores
 
 ### 10.3 Unsuitable Sub-Scenarios
 
 - **Ad-hoc SQL queries over arbitrary dimensions**: hot data is Fjall KV blobs, cold data is S3 columnar slices; multi-table JOIN + GROUP BY cannot be executed. Note: [Arrow Unified HTAP Engine](arrow-unified-htap-engine-en.md) has partially solved this problem
 - **Back-office management / ERP / CRM**: 80% of the work is tabular report join queries
-- **Team threshold**: Bincode serialization and embedded script sandboxes are unfriendly to junior developers (consensus is no longer inside the architecture, so it is no longer a threshold)
+- **Team threshold**: embedded script carriers and the `ctx.store` instruction contract are unfriendly to junior developers (consensus is no longer inside the architecture, so it is no longer a threshold)
 
 ### 10.4 Hybrid Architecture
 
@@ -998,4 +828,4 @@ This document is the ultimate landing solution for the architecture design, form
 - **[Editor Selection Analysis](editor-selection-2026-en.md)**: An in-depth analysis of Helix vs Neovim; this architecture can use Fennel/Steel metaprogramming in Neovim.
 - **[Nginx Critique](nginx-critique-en.md)**: Nginx's legacy design; this architecture may choose Envoy/Pingora as a modern gateway.
 - **[Flux Architecture](flux-architecture-en.md)**: Aura §5's field model is the in-process implementation of reactive architecture—booth writes to Fjall → emit event → subscriber receives in-process, zero network hops, no dependence on an external stream processing engine.
-- **[WASM Unified Runtime](wasm-unified-runtime-en.md)**: Rust → Wasm is now usable (no wasm-gc needed), covering async scenarios. After wasm-gc, Kotlin/C# will pour in, further enriching language choice. Steel and PyO3 are retained.
+- **[WASM Unified Runtime](wasm-unified-runtime-en.md)** (historical scheme): the wasm channel is retired (ADR-0044); Rust / compiled-language booths ride induction native subprocesses and remote effector nodes.
