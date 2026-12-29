@@ -725,3 +725,6 @@
 - 高度场地形用双面材质（cull_mode None）兜底；演示地图区块可见性要覆盖整张图（ChunkVisibility radius/max_distance 不能只用默认 2/128，否则远山被 Hidden 成全透明）；雾距终点要大于地图尺寸避免远山淡成天空色。
 - 地形镂空根因（2026-12-29）：每格两个三角形必须沿**同一条对角线**互补配对（`[p0,p2,p1]` + `[p0,p3,p2]`）；用不同对角线会一象限重叠、一象限留 25% 缺口。绕序测试只查法线方向，必须另加覆盖测试（共享边为对角线且并集四角）。
 - 人物表现（2026-12-29 当前实现）：角色暂用 CC0 的 Grab3D 绑定木质人偶 GLB（浅色白蜡木、胡桃木球关节、小黄铜销、淡木纹；24 关节骨架 + walk 动画，播放速度按角色位移驱动）。
+- 木质人偶生成（Phase 28 `wooden.rs`）：对称低模，长肢体 8 边×水平 4 段（每段 32 四边形/64 三角形），胡桃木 20 三角形球关节，共 920 三角形；主角保留 CC0 GLB，新增 id 4 `Ash` 作对比。
+- 高模采样/四边面重网格调研（2026-12-29）：三角简化用 QEM 边折叠（libigl qslim、Open3D、pymeshlab/MeshLab、Blender Decimate、meshopt）；四边形为主用场对齐重网格 Instant Meshes / QuadriFlow / AutoRemesher，或 ACVD/CGAL 自适应重网格；曲率极值只用于特征标记/尺寸控制，不直接产生四边形拓扑。刚性分段物体（人偶）直接参数化构造比采样 GLB 更可控。
+- 动物资源：未发现成熟 Rust/Bevy 运行时程序化动物库；CC0 现成低模有 Quaternius（Animated Animals 12、Farm Animal Pack 7、LowPoly Bundle）、Kenney Cube Pets、Poly Pizza；网页生成器只是工具/服务。
