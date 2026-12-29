@@ -728,3 +728,4 @@
 - 木质人偶生成（Phase 28 `wooden.rs`）：对称低模，长肢体 8 边×水平 4 段（每段 32 四边形/64 三角形），胡桃木 20 三角形球关节，共 920 三角形；主角保留 CC0 GLB，新增 id 4 `Ash` 作对比。
 - 高模采样/四边面重网格调研（2026-12-29）：三角简化用 QEM 边折叠（libigl qslim、Open3D、pymeshlab/MeshLab、Blender Decimate、meshopt）；四边形为主用场对齐重网格 Instant Meshes / QuadriFlow / AutoRemesher，或 ACVD/CGAL 自适应重网格；曲率极值只用于特征标记/尺寸控制，不直接产生四边形拓扑。刚性分段物体（人偶）直接参数化构造比采样 GLB 更可控。
 - 动物资源：未发现成熟 Rust/Bevy 运行时程序化动物库；CC0 现成低模有 Quaternius（Animated Animals 12、Farm Animal Pack 7、LowPoly Bundle）、Kenney Cube Pets、Poly Pizza；网页生成器只是工具/服务。
+- 数据驱动生物生成（Phase 29 `creature.rs`）：模型 = `CreatureSpec` 数据（`BoneSpec`: 父子挂点/偏移/方向/长度/`radii` Catmull-Rom 半径曲线/`sides`/`bands`/`width_scale`/`depth_scale`/材质/可选 `joint`/`side Both` 镜像）。改 `length`/`radii` 等即调比例和曲线；木质人偶（1,376 三角形，关节明显、蛋形头）与鹿（808 三角形，id 5 Doe）共用同一生成器；人偶 Ash 与 GLB 主角仍并排对比。
