@@ -43,7 +43,7 @@
 | 单体原有问题 | 当代解法 | Aura 中的对应 |
 |-------------|---------|--------------|
 | **语言锁定**：全系统被迫使用同一种语言，无法为不同场景选最优工具 | 多载体运行时 | Python / Steel 进程内嵌入（PyO3 / Steel VM）；nushell 与 Rust 等经 induction 原生子进程；远端摊位经 effector 节点 |
-| **团队耦合**：修改一处可能影响全局，多团队并行开发冲突频繁 | 事件契约解耦（声明式接口，加载期自省） | `interface_schema()` 声明 receives / wildcard_receives / hooks / lifecycle / storage；emits 不声明不收集（ADR-0012），无订阅者的 emit 落 dead ring 可观测 |
+| **团队耦合**：修改一处可能影响全局，多团队并行开发冲突频繁 | 事件契约解耦（声明式接口，加载期自省） | `interface_schema()` 声明 receives / wildcard_receives / emits / dispatches / hooks / lifecycle / storage；未声明的 emit 被拒并记 dead ring（ADR-0065），无订阅者的 emit 落 dead ring 可观测 |
 | **无法独立伸缩**：整体部署，热点模块无法单独扩容 | 按 instance key 串行、空闲驱逐的实例 | instance key 路由 + 类型 ns 的 collections 落 okm/Fjall + 驱逐器按 `idle_ttl` 回收驻留（Scale-to-Zero） |
 
 这三个解法恰好对应微服务当初试图解决的三个痛点。区别在于：微服务用"拆进程"来解决，Aura 用"引擎内租约 + 进程外载体"来解决——业务热路径没有网络开销，重隔离与跨机执行不被硬塞进宿主进程。
@@ -110,7 +110,7 @@ Aura 融合了微服务的解耦能力和单体的性能优势，同时规避了
             │
             ▼
 [realm：事件平面（MqData / MqCursor）+ 调用 / 流 + 类型注册 + 路由]
-            │  emit / on / invoke / iterate / dispatch
+            │  emit / on / dispatch / iterate / submit
             ▼
 [摊位实例（按 instance key 串行，空闲驱逐，Scale-to-Zero）]
   ├─ 进程内：Python / Steel
@@ -162,11 +162,11 @@ Aura 融合了微服务的解耦能力和单体的性能优势，同时规避了
 
 **语言扩展路径**：增加一门语言不改引擎——实现 induction 帧协议即可作为原生子进程摊位（`induction-guest` 提供 Rust 侧的 `Guest` builder 与 typed `Ctx`）；需要进程外隔离或跨机执行的语言/服务交给远端 effector 节点；不再保留进程内 wasm 沙箱 VM 路线。
 
-**载体契约统一**：进程内 carrier（Python/Steel）注入 ctx host bridge 并从 `@on` / `on` 收集隐式 schema；进程外 carrier（nushell / induction 原生）手写 `interface_schema` 或由 guest builder 装配；两条路在同一 `carrier::introspect` 汇总为 `{receives, wildcard_receives, hooks, lifecycle, storage}`，同一组 ctx 名字（`ctx.emit`、`ctx.store`、`ctx.invoke` …）在所有语言里都是同一线格式，差异只在调用形态（Python ctx 对象、Steel dotted 符号、子进程帧上抛）。
+**载体契约统一**：进程内 carrier（Python/Steel）注入 ctx host bridge 并从 `@on` / `on` 收集隐式 schema；进程外 carrier（nushell / induction 原生）手写 `interface_schema` 或由 guest builder 装配；两条路在同一 `carrier::introspect` 汇总为 `{receives, wildcard_receives, emits, dispatches, hooks, lifecycle, storage}`，同一组 ctx 名字（`ctx.emit`、`ctx.store`、`ctx.dispatch`、`ctx.dispatch_async`、`ctx.submit` …）在所有语言里都是同一线格式，差异只在调用形态（Python ctx 对象、Steel dotted 符号、子进程帧上抛）。
 
-**外部调用**：框架通过 `ctx.invoke()` / `engine.call` 提供受控的直接调用（详见 [`docs/design/realm.md`](https://github.com/orbsh/aura/blob/main/docs/design/realm.md) §7）。Host 管控调用生命周期（超时、错误值、停止位、中断）；外部耐久数据经 `ctx.resource` 的授权面访问（git / object / archive / sql），SQL 是对远程 PostgreSQL 的查询，字节不经过 aura 引擎；HTTP/WS 的接入与推送由网关（prism 等）负责，引擎不内建 HTTP 服务器。
+**外部调用**：框架通过事件寻址的 `ctx.dispatch` / `ctx.dispatch_async`（ADR-0065 §4）与场域面 `engine.call` 提供受控调用（详见 [`docs/design/realm.md`](https://github.com/orbsh/aura/blob/main/docs/design/realm.md) §7）；`ctx.invoke` 已退役。Host 管控调用生命周期（超时、错误值、停止位、中断）；外部耐久数据经 `ctx.resource` 的授权面访问（git / object / archive / sql），SQL 是对远程 PostgreSQL 的查询，字节不经过 aura 引擎；HTTP/WS 的接入与推送由网关（prism 等）负责，引擎不内建 HTTP 服务器。
 
-**流式调用（iterate）**：与 emit / on / invoke 并列的第四个原语（ADR-0034）：`ctx.iterate.start / next / dispose` 返回游标，逐条拉取类型化信封（ADR-0036 统一：`done` 恒布尔、非终止带 `item`、终止可带 `value`——invoke 即首轮即终止的 1-流）——终止、背压、消费方活性由拉取结构内建，不是约定。生产方形态按载体分流：Python 写 `yield` 生成器（由宿主停放驱动，耗尽即 done）；Steel / nushell / induction 原生 handler 显式写信封。`stream_id` 属于发起实例，流不跨实例、不持久；实例驱逐或 realm 销毁时流随之失效（要 at-least-once 用持久事件）。动机场景：provider 摊位（Python `httpx.stream` 消费 SSE → yield per token）供兄弟摊位消费，落实 ADR-0031「对外访问归摊位代码」。
+**流式调用（iterate）**：与 emit / on / call 并列的第四个原语（ADR-0034）：`ctx.iterate.start / next / dispose` 返回游标，逐条拉取类型化信封（ADR-0036 统一：`done` 恒布尔、非终止带 `item`、终止可带 `value`——一次调用即首轮即终止的 1-流）——终止、背压、消费方活性由拉取结构内建，不是约定。生产方形态按载体分流：Python 写 `yield` 生成器（由宿主停放驱动，耗尽即 done）；Steel / nushell / induction 原生 handler 显式写信封。`stream_id` 属于发起实例，流不跨实例、不持久；实例驱逐或 realm 销毁时流随之失效（要 at-least-once 用持久事件）。动机场景：provider 摊位（Python `httpx.stream` 消费 SSE → yield per token）供兄弟摊位消费，落实 ADR-0031「对外访问归摊位代码」。
 
 **AI Agent/Harness 场景的分层**：
 
@@ -288,7 +288,7 @@ def add(args):
                           "key": {"id": 1}, "doc": {"visits": 1}}))
     return {"added": True}
 
-@on("order.*")                      # 前缀通配符，单例实例
+@on("order:*")                      # 整段通配符，单例实例
 def audit(args):
     return None
 
@@ -371,15 +371,15 @@ def handle(args):
 
 ## 5. 场域模型：摊位间交互与外部世界
 
-场域（Event Realm）是引擎内部的通信空间：摊位不互相持有地址，通过 `ctx.emit` 发布事件、`@on` / `ctx.on` 订阅事件；直接调用（`ctx.invoke`）与流（`ctx.iterate`）是显式的点对点路径，不占事件队列。外部 HTTP/WS 由网关（prism 等）接入并翻成 emit / call；引擎不内建 HTTP 服务器。
+场域（Event Realm）是引擎内部的通信空间：摊位不互相持有地址，通过 `ctx.emit` 发布事件、`@on` / `ctx.on` 订阅事件；事件寻址调用（`ctx.dispatch` / `ctx.dispatch_async`，ADR-0065 §4）与流（`ctx.iterate`）是显式的点对点路径，不占事件队列。外部 HTTP/WS 由网关（prism 等）接入并翻成 emit / call；引擎不内建 HTTP 服务器。
 
 - **Realm 是隔离边界**：一个 realm 拥有自己的类型注册表、路由、队列与游标、摊位状态、定时器与资源授权。身份是一条 `RealmRow`（根 ns 256），键前缀是 `[u32 BE id]`，`NamedRealm` 句柄构造期绑定前缀，跨 realm 访问不可表达（ADR-0050）。`main` 是普通持久 realm（空库首启创建 id 1）；其余 realm 按名打开（打开即创建，销毁删行与前缀段，id 不复用）；域之间不嵌套。临时 realm 由 `RealmSet::create_ephemeral` 铸造 uuidv7（内存存储、无行无前缀），供 dispatch job 随任务携带声明（ADR-0051）。
 - **类型与实例**：`BoothType` 是蓝图（名字、body、receives、lifecycle、hooks）；实例由 `InstanceId { booth_type, key }` 定位，`key: InstanceKey` 是 `Singleton` 或 `Named(String)`（ADR-0042）。同一 instance key 串行处理，异 key 并行；**实例键只回答"谁串行处理"，存储隔离的单位是类型 ns**（一个类型一个 ns，实例是 document，ADR-0026）。键的选择原则见 [partitioning](partitioning.md)；**数据跟随所属节点（联邦裁决）**——instance key 作用域是节点内部，无全局放置、无跨节点重分片。
-- **ctx 边界**（ADR-0043）：ctx 是装载期绑定一次的 ambient 名称空间——`ctx.self`、`ctx.origin`、`ctx.receives`、`ctx.emit`、`ctx.on`（仅激活期合法，`@on` / `on` 是它的糖，`__` 前缀是 `__sleep` / `__wake` / `__on_timer` 保留钩子）、`ctx.store`、`ctx.schema`、`ctx.resource`、`ctx.invoke`、`ctx.queue.depth / skip_to_head`、`ctx.timer.register / cancel`、`ctx.iterate.start / next / dispose`、`ctx.dispatch`、`ctx.stop.poll / clear`。载荷走 handler 参数位，`ctx.return` 不存在（入口原生 return）；宿主 → 脚本全在 ctx，脚本 → 宿主是 handler / `interface_schema` 与 `@on` / `ctx.on` 注册原语。
-- **interface_schema()**：可选，由 `@on` / `on` 内建推导并可与显式声明按字段合并——`receives`（事件 → key / resolve 扫描 / entry / auth / transient）、`wildcard_receives`（前缀 + `*`，默认单例）、`hooks`、`lifecycle`（idle_ttl / max_exec / concurrency / cron）、`storage`（collections schema）。emits 不声明、不收集、不校验（ADR-0012）：接收者集合是运行时事实，无订阅者的 emit 落 dead ring，是审计面。上传时 Host 自省一次并持久化进 BoothDef；boot 重载直接从行恢复 schema，执行路径永不自省。
+- **ctx 边界**（ADR-0043）：ctx 是装载期绑定一次的 ambient 名称空间——`ctx.self`、`ctx.origin`、`ctx.receives`、`ctx.emit`、`ctx.on`（仅激活期合法，`@on` / `on` 是它的糖，`__` 前缀是 `__sleep` / `__wake` / `__on_timer` 保留钩子）、`ctx.store`、`ctx.schema`、`ctx.resource`、`ctx.dispatch / ctx.dispatch_async`、`ctx.queue.depth / skip_to_head`、`ctx.timer.register / cancel`、`ctx.iterate.start / next / dispose`、`ctx.submit`、`ctx.stop.poll / clear`。载荷走 handler 参数位，`ctx.return` 不存在（入口原生 return）；宿主 → 脚本全在 ctx，脚本 → 宿主是 handler / `interface_schema` 与 `@on` / `ctx.on` 注册原语。
+- **interface_schema()**：可选，由 `@on` / `on` 内建推导并可与显式声明按字段合并——`receives`（事件 → key / resolve 扫描 / entry / auth / transient / priority）、`wildcard_receives`（分段整段 `*` / `**`，ADR-0065 §3；默认单例）、`emits`（本类型可发布的名字或模式，未声明即拒，ADR-0065 §1–§2）、`dispatches`（本类型可调用的事件点：mode all|first|read、required、reply）、`hooks`、`lifecycle`（idle_ttl / max_exec / concurrency / cron）、`storage`（collections schema）。无订阅者的 emit 落 dead ring，是审计面。上传时 Host 自省一次并持久化进 BoothDef；boot 重载直接从行恢复 schema，执行路径永不自省。
 - **持久事件平面（ADR-0014 / 0038 / 0039）**：事件按 `(具体事件名, 切片)` 去重写 `MqData`（ns 22）；切片是 `InstanceKey`，由路由解析得到三形状：单例、payload 字段（key）、访问方法扫描（resolve 按索引扇出，一对多）。多个类型订阅同一事件是 `EventRoute` 多行、各自游标读同一行，事件只落一份；`MqCursor`（ns 23）的主语是**类型**而非实例，同一实例串行、异实例并行。水位线是活跃订阅者游标的最小值（分母来自持久路由注册表），写入路径压缩水位线之下的行；游标超过全局 `cursor_ttl`（默认 30 天）未活跃则退出分母、积压作废（行不删，避免重放）。投递分两档：durable（走 MQ，有行有游标可重放）与 transient（不写行、不推水位，直接入目标实例队列，at-most-once）；`ctx.queue.depth` 读 live `Count` reduce，`skip_to_head` 是泄压阀。dead ring 有界内存，重启即空，记 `NoRoute` / `BrokenRoute` / `MissingKeyField` / `NoTarget` / `AppendFailed` / `DeliveryFailed`。
-- **统一调用模型**：`ctx.invoke` / `engine.call` 是唯一受控调用面，不进事件队列；热路径（默认 `CallSpec::Hot`）在调用方任务等 oneshot，超时是失败值；冷路径（`Cold`）登记 `Pending` 调用 id 立即返回，结果以后经 `resolve_call` 回来——realm 只做关联，不存续体快照；超时与中断都是失败值。`stop_set` / `ctx.stop.poll` / `ctx.stop.clear` 是协作式停止位（ADR-0047）。`ctx.iterate.start / next / dispose` 拉取类型化流（ADR-0034），与调用共用统一信封（ADR-0036：`done` 恒布尔、非终止带 `item`、终止可带 `value`）。
-- **job 派发**：`ctx.dispatch(job)` 是摊位唯一的派发门（ADR-0056）：realm 预检后铸造临时 realm，把随 job 带来的声明注册进去（调用者 realm 已注册的同名类型会被种子化），执行 ops 后销毁临时 realm，返回 `JobOutcome`；job 的临时 realm 没有门，不能再派发。
+- **统一调用模型**：`ctx.dispatch` / `ctx.dispatch_async`（事件寻址，ADR-0065 §4）/ `engine.call` 是受控调用面，不进事件队列；热路径（默认 `CallSpec::Hot`）在调用方任务等 oneshot，超时是失败值；冷路径（`Cold`）登记 `Pending` 调用 id 立即返回，结果以后经 `resolve_call` 回来——realm 只做关联，不存续体快照；超时与中断都是失败值。`stop_set` / `ctx.stop.poll` / `ctx.stop.clear` 是协作式停止位（ADR-0047）。`ctx.iterate.start / next / dispose` 拉取类型化流（ADR-0034），与调用共用统一信封（ADR-0036：`done` 恒布尔、非终止带 `item`、终止可带 `value`）。
+- **job 派发**：`ctx.submit(job)` 是摊位唯一的派发门（ADR-0056，ADR-0065 §5 改名）：realm 预检后铸造临时 realm，把随 job 带来的声明注册进去（调用者 realm 已注册的同名类型会被种子化），执行 ops 后销毁临时 realm，返回 `JobOutcome`；job 的临时 realm 没有门，不能再 submit。
 - **状态与跨分区查询**：同一类型的所有实例共享类型 ns，可互相 scan / reduce，所以**同类型跨实例聚合是普通查询**；跨类型聚合仍用投影摊位（订阅事件流维护聚合视图）。没有跨分区通用 JOIN；散开再汇总的 scatter-gather 不推荐；偶发 ad-hoc 分析不在引擎内建路径（单 okm/fjall 实例，无列式导出通道）。外部批量导入导出由普通摊位承担，与投影摊位同构。
 - **投递语义与联邦**：同一节点内事件由本 realm 的持久队列承载；无共识层——跨节点按联邦形态，节点间不复制事件或状态，域间协作显式走远端摊位调用或外部资源；同节点单 realm 内按切片有序（seq 计数），不做跨分区全局排序。详见 [分布式协作拓扑](distributed-collaboration-topology.md)。
 
@@ -406,7 +406,7 @@ Rivet Actors 提供了优秀的摊位开发体验：TypeScript SDK、自动 HTTP
 
 ### 6.2 摊位定义与生命周期
 
-摊位通过 `Engine::register`（脚本 / Remote body）提交定义（详见 aura 仓库 [`docs/design/realm.md`](https://github.com/orbsh/aura/blob/main/docs/design/realm.md) §3、§4）。摊位是**多入口**的：每个 handler 用 `@on(event, key=...)` 装饰器（steel 为 `on` 内建，induction / nushell 为 schema 声明）声明监听的事件，事件名即 handler 的寻址名；`interface_schema` 由装饰器 / carrier 推导并与显式声明合并（receives、wildcard_receives、hooks、lifecycle、storage），emits 不声明不收集（ADR-0012）。事件不属于任何摊位：同名事件的一个队列可以有多个订阅者类型（一对多是结构性的）；`key` 声明的事件按 `(event, instance key)` 切片投递，无 key 的投递到单例实例。
+摊位通过 `Engine::register`（脚本 / Remote body）提交定义（详见 aura 仓库 [`docs/design/realm.md`](https://github.com/orbsh/aura/blob/main/docs/design/realm.md) §3、§4）。摊位是**多入口**的：每个 handler 用 `@on(event, key=...)` 装饰器（steel 为 `on` 内建，induction / nushell 为 schema 声明）声明监听的事件，事件名即 handler 的寻址名；`interface_schema` 由装饰器 / carrier 推导并与显式声明合并（receives、wildcard_receives、emits、dispatches、hooks、lifecycle、storage），未声明的 emit 被拒（ADR-0065 §1–§2）。事件不属于任何摊位：同名事件的一个队列可以有多个订阅者类型（一对多是结构性的）；`key` 声明的事件按 `(event, instance key)` 切片投递，无 key 的投递到单例实例。
 
 生命周期：
 
@@ -452,7 +452,7 @@ Aura 的引擎是嵌入库 + 一个薄的 `aura` CLI；本地开发不依赖 Doc
 $ cargo run -p aura-cli -- --config /path/aura.kdl
 
 # CLI 当前是 Phase 0 的启动烟测：打开引擎、注册 echo / caller steel 摊位、
-# 演练 define → ctx.invoke → return 的链路（详细设计见 PLAN）
+# 演练 define → ctx.dispatch → return 的链路（详细设计见 PLAN）
 ```
 
 本地开发直接跑引擎测试（`cargo test -p aura-engine -p aura-realm --features steel,python,fjall`），或由嵌入方启动引擎并注册脚本定义；`--config` 读 `aura.kdl`（`node { id realm }`、`data { engine path }`、`mq { cursor_ttl }`），无 `aura dev` 监视服务器。
@@ -532,7 +532,7 @@ Rivet 的状态是单机 SQLite，多副本需要外部同步。Aura 的元数�
 
 ### 6.9 CLI 与嵌入形态
 
-`aura` 二进制当前是单入口的引擎启动器：`aura [--config <aura.kdl>]`。`--config` 用 KDL 配置打开引擎（`node { id realm code_base_url? }`、`data { engine path }`、`mq { cursor_ttl }`），不带参数时用默认值（memory 引擎、realm `main`）；启动后执行 Phase 0 的 echo 烟测（注册 steel 摊位、define → `ctx.invoke` → return 链），确认引擎可用。没有独立的 `auractl` 管理 CLI 制品，也没有虚构的 `aura build` / `aura serve` 子命令。
+`aura` 二进制当前是单入口的引擎启动器：`aura [--config <aura.kdl>]`。`--config` 用 KDL 配置打开引擎（`node { id realm code_base_url? }`、`data { engine path }`、`mq { cursor_ttl }`），不带参数时用默认值（memory 引擎、realm `main`）；启动后执行 Phase 0 的 echo 烟测（注册 steel 摊位、define → `ctx.dispatch` → return 链），确认引擎可用。没有独立的 `auractl` 管理 CLI 制品，也没有虚构的 `aura build` / `aura serve` 子命令。
 
 运行时的管理面属于嵌入方与网关：引擎以库形态嵌入（`Engine::start` + `register` / `call` / `emit_in` / `register_in` 等 API），网关（prism 等）负责连接、协议与对外管理接口；引擎的持久面在 Fjall 目录与 okm 表里，可按 [`storage.md`](https://github.com/orbsh/aura/blob/main/docs/design/storage.md) 的键空间布局直接检查。
 
