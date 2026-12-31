@@ -748,3 +748,11 @@
 - 动物资源：未发现成熟 Rust/Bevy 运行时程序化动物库；CC0 现成低模有 Quaternius（Animated Animals 12、Farm Animal Pack 7、LowPoly Bundle）、Kenney Cube Pets、Poly Pizza；网页生成器只是工具/服务。
 - 数据驱动生物生成（Phase 29 `creature.rs`）：模型 = `CreatureSpec` 数据（`BoneSpec`: 父子挂点/偏移/方向/长度/`radii` Catmull-Rom 半径曲线/`sides`/`bands`/`width_scale`/`depth_scale`/材质/可选 `joint`/`side Both` 镜像）。改 `length`/`radii` 等即调比例和曲线；木质人偶（1,376 三角形，关节明显、蛋形头）与鹿（808 三角形，id 5 Doe）共用同一生成器；人偶 Ash 与 GLB 主角仍并排对比。
 - 普通人形并入 CreatureSpec（Phase 30）：`BlobSpec` 装饰（鼻/下巴/头发/眼/靴尖）+ `triangle_budget` 预算（通用 `generate_with_budget` 缩放 sides/bands，默认人形 5,000 三角形，`LUDIFEX_FACE_BUDGET=8000` 可提高，下限夹基础数据）。所有算法角色（人形/木质人偶/鹿）共用同一生成器。
+
+## 操作模式与后续方向（2026-12-30）
+
+- 操作模式是类 Vim 的多模态系统；建造模式本身就是一种主模式，后续还有 RPG、RTS、建造、MOBA、射击等主模式。
+- 锁定角色、视角、视口不再单独配置，而是由主模式预设推导；可以禁用一些模式，可以设置其中一种为默认模式（例如射击），其它模式下 Esc 回到默认模式。
+- 主模式之外还有辅模式，例如 RPG 模式下可以加载格斗或射击作为辅模式。
+- UI 统一显示下一步可选操作；建造模式的几个按钮改为中下部的虚拟键盘，只显示当前有效的按键，键帽标键位、旁边配简短说明。
+- 后续方向排队：操作模式（优先，先深化射击模式）、射击模式、植被、UI、资产管理。
