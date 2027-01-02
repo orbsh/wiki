@@ -44,3 +44,10 @@
 ## 想法：静止积攒空间势能（2027-01-02）
 
 静止不动积攒「空间势能」，可用于传送；具体数值对玩家隐藏。上帝模式取消限制（无限，编辑器特权不设消耗）；传送阵属于定点模式，不消耗自己的空间势能。势能是静止的回报，让原地等待成为战术动作而不是消极状态。传送不属于法术和武技的范围，空间势能是自己的独立体系。
+
+## 传送的流处理（ADR-0041，设计未实现）
+
+- 不分两个流事件：一条施放命令带两个时间参数 `Command::TeleportCast { target, grounded, windup_ticks, recovery_ticks }`（tick，64 Hz，内容数据）；位移仍是独立世界命令 `Command::Teleport { feet, grounded }`，由算子在前摇结束时发给移动算子。
+- `TeleportOperator`（按角色 keyed）内部相位 `Idle -> Windup{remaining} -> Transit -> Recovery{remaining} -> Idle`；加载等待是引擎源观测 `TeleportArrived`，只触发进入恢复，不计入任何一半时间。表现层看每 tick 的 `TeleportMirror { phase, remaining_ticks, windup_ticks, recovery_ticks }` 和桥接的一次性相位消息（TeleportStarted/TeleportArrived/TeleportEnded Finished|Cancelled）。
+- 模式不进流：没有 ModeChanged 事件。施放当 tick 若 env 为旁观且动作仍活跃（`MoveStarted`/`MoveEnded` 派生的 action_active keyed 事实）则前摇归零；恢复阶段每 tick 读 env，第一次看到代入就取消剩余后摇、攻击门控同 tick 打开（算子排在战斗动作算子之前）。旁观下后摇走满。
+- 传送不重置动作状态机（移除现在收到 Teleport 就 reset 的行为），进行中的动作继续倒数并在目的地结算；恢复门控在恢复结束/取消前挡住新攻击。回放/黄金测试记录每 tick 的 StreamEnv 快照。
