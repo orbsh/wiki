@@ -51,3 +51,4 @@
 - `TeleportOperator`（按角色 keyed）内部相位 `Idle -> Windup{remaining} -> Transit -> Recovery{remaining} -> Idle`；加载等待是引擎源观测 `TeleportArrived`，只触发进入恢复，不计入任何一半时间。表现层看每 tick 的 `TeleportMirror { phase, remaining_ticks, windup_ticks, recovery_ticks }` 和桥接的一次性相位消息（TeleportStarted/TeleportArrived/TeleportEnded Finished|Cancelled）。
 - 模式不进流：没有 ModeChanged 事件。施放当 tick 若 env 为旁观且动作仍活跃（`MoveStarted`/`MoveEnded` 派生的 action_active keyed 事实）则前摇归零；恢复阶段每 tick 读 env，第一次看到代入就取消剩余后摇、攻击门控同 tick 打开（算子排在战斗动作算子之前）。旁观下后摇走满。
 - 传送不重置动作状态机（移除现在收到 Teleport 就 reset 的行为），进行中的动作继续倒数并在目的地结算；恢复门控在恢复结束/取消前挡住新攻击。回放/黄金测试记录每 tick 的 StreamEnv 快照。
+- 没有 source 到 sink 的直连：`TeleportArrived` 由固定 tick 引擎传感器在目标 chunk/支撑就绪时产生、带 tick 进 inbox，算子消费后只经 outbox 把镜像和相位消息送到表现层。现有 app `TeleportState` 相位机改为纯表现层：读 mirror/消息，不再往 `CommandInputQueue` 注入位移、不再 pin 角色状态、不再决定玩法计时；位移由 `TeleportOperator` 同 tick 下游事件发给移动算子；已加载目标也走 `Transit` 等下一 tick 观测，不设捷径分叉；恢复取消只由算子读 `StreamEnv` 决定。
